@@ -55,7 +55,7 @@ The ordered migrations are `202611230001_backend.sql` (schema, RPCs, constraints
 | `settings`  | Public JSON settings read; admin writes, IDs `site`, `contact`, `homepage` |
 | `revisions` | Admin read; populated by trigger, deleted with parent post                 |
 
-Settings are public: never put credentials or private notes in them. The actual table name is `settings`, not the earlier proposed `site_settings`. `lib/content/site-settings.ts` reads public title, description and contact email with source defaults. Public contact and root metadata consume those values; homepage copy/layout remain reference-controlled.
+Settings are public: never put credentials or private notes in them. The actual table name is `settings`, not the earlier proposed `site_settings`. `lib/content/site-settings.ts` reads the public title and description for root metadata. The contact form uses server-only environment variables for routing and delivery.
 
 `requireAdmin()` verifies `auth.getUser()` then calls `is_admin()`. Studio layout guards and mutations use server checks; RLS is the independent database boundary. Sign-in rejects non-admin users and signs them out. No public signup UI is established. Admin onboarding requires an owner-provisioned Auth account and `profiles.role='admin'`, documented in README.
 

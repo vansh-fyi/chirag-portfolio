@@ -44,6 +44,20 @@ npm run dev
 
 Open `http://localhost:3000`. Fonts use `next/font/google`; initial development/build may need network access to fetch font assets. Missing backend configuration permits the public empty state but does not provide a functioning CMS.
 
+## Contact form email
+
+Set these server-only variables in Vercel's Production environment and redeploy:
+
+| Variable | Value |
+| --- | --- |
+| `RESEND_API_KEY` | A Resend key with sending access |
+| `CONTACT_FROM_EMAIL` | A sending address on a domain verified in Resend |
+| `CONTACT_TO_EMAIL` | Chirag's inbox, which can be Gmail |
+
+Until those values are configured, the contact page shows the form with sending disabled. The sender stays on the verified domain and replies go to the visitor's address. For a private sandbox test, Resend allows `onboarding@resend.dev` to send to your own Resend account address. [Resend sandbox limits](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
+
+The website can stay on `chiragmohan.vercel.app`. Verify a custom sending domain you control in Resend. Add the required records in Vercel Domains if its nameservers are authoritative, or at your current DNS host. [Resend domains](https://resend.com/docs/dashboard/domains/introduction) · [Vercel DNS](https://vercel.com/docs/domains/managing-dns-records)
+
 ## Supabase setup and administrator onboarding
 
 Apply these migrations in filename order:

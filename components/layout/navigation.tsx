@@ -22,7 +22,7 @@ export function Navigation({ reading = false }: { reading?: boolean }) {
           ].map(([name, id]) => (
             <Link
               key={id}
-              href={`/#${id}`}
+              href={`/${id}`}
               className="text-sm font-medium tracking-wide text-ink no-underline transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
             >
               {name}

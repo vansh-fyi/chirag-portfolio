@@ -8,7 +8,7 @@ export const metadata = {
 export default function About() {
   return (
     <>
-      <Introduction />
+      <Introduction standalone />
       <ContactCTA />
     </>
   );

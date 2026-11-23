@@ -57,7 +57,7 @@ Confirm attribution, title, Work/Blog category, rights and cover treatment. The 
 
 At `/admin/tags`, create a tag with a name and slug, edit an existing tag, or confirm its deletion. Deleting a tag removes its associations and keeps the writing. Select existing tags with the editor's tag controls.
 
-At `/admin/settings`, edit the public site title, description and contact email. Featured selections and display order belong to each piece's Publishing details. Settings are public data: do not enter credentials or private notes. Site metadata and contact email are saved separately; if the second write fails, the screen reports the partial save so you can retry.
+At `/admin/settings`, edit the public site title and description. Featured selections and display order belong to each piece's Publishing details. The contact form recipient is set privately with `CONTACT_TO_EMAIL` in the hosting environment. [Contact setup](README.md#contact-form-email)
 
 ## Before relying on the studio
 

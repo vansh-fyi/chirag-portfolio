@@ -1,5 +1,6 @@
 import { PageHeading } from '@/components/ui/primitives';
-import { ContactCTA } from '@/components/layout/contact';
+import { ContactForm } from '@/components/contact/contact-form';
+import { getContactEmailConfig } from '@/lib/contact-email';
 export const metadata = {
   title: 'Contact',
   description: 'Contact Chirag Mohan for writing and scriptwriting collaborations.',
@@ -8,8 +9,8 @@ export const metadata = {
 export default function Contact() {
   return (
     <>
-      <PageHeading>Let’s tell your story.</PageHeading>
-      <ContactCTA />
+      <PageHeading subtitle="For writing and scriptwriting inquiries.">Contact</PageHeading>
+      <ContactForm enabled={getContactEmailConfig().success} />
     </>
   );
 }

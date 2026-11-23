@@ -5,10 +5,8 @@ import { saveSettings } from '@/app/admin/actions';
 import { Button, Field, Input, Textarea, ErrorState } from '@/components/ui/primitives';
 export function SettingsForm({ settings }: { settings: SiteSettings[] }) {
   const site = settings.find((s) => s.id === 'site')?.value || {};
-  const contact = settings.find((s) => s.id === 'contact')?.value || {};
   const [title, setTitle] = useState(String(site.title || ''));
   const [description, setDescription] = useState(String(site.description || ''));
-  const [email, setEmail] = useState(String(contact.email || ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -26,20 +24,17 @@ export function SettingsForm({ settings }: { settings: SiteSettings[] }) {
             setError(r.error);
             return;
           }
-          const c = await saveSettings({ id: 'contact', value: { ...contact, email } });
-          if (c.error) setError(`Site metadata saved, but contact email failed: ${c.error}`);
-          else setNotice('Public settings saved.');
+          setNotice('Public settings saved.');
         } catch {
-          setError('Unable to save all settings. Review and try again.');
+          setError('Unable to save settings. Please try again.');
         } finally {
           setBusy(false);
         }
       }}
     >
       <p className="text-secondary">
-        These public settings control the website metadata and contact link. Homepage writing and
-        layout are preserved. Featured selections and display order are managed in each piece’s
-        publishing details.
+        These settings control the website metadata. Featured selections and display order are
+        managed in each piece’s publishing details.
       </p>
       <Field label="Website title" htmlFor="site-title">
         <Input
@@ -56,15 +51,6 @@ export function SettingsForm({ settings }: { settings: SiteSettings[] }) {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={1000}
-        />
-      </Field>
-      <Field label="Public contact email" htmlFor="contact-email">
-        <Input
-          id="contact-email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
         />
       </Field>
       {error && <ErrorState>{error}</ErrorState>}

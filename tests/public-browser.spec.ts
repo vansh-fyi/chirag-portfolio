@@ -67,7 +67,7 @@ test('completed splash does not replay after client navigation', async ({ page }
 });
 
 for (const width of [375, 768, 1024, 1440]) {
-  test(`homepage anchors and public archives fit ${width}px`, async ({ page }) => {
+  test(`homepage and standalone pages fit ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
@@ -82,10 +82,11 @@ for (const width of [375, 768, 1024, 1440]) {
         .getByRole('navigation', { name: 'Main navigation' })
         .getByRole('link', { name, exact: true })
         .click();
-      await expect(page).toHaveURL(new RegExp(`#${id}$`));
-      await expect(page.locator(`#${id}`)).toBeInViewport();
+      await expect(page).toHaveURL(new RegExp(`/${id}$`));
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await noOverflow(page);
     }
+    await page.goto('/');
     await page.screenshot({
       path: test.info().outputPath(`homepage-${width}.png`),
       fullPage: true,
@@ -157,3 +158,15 @@ for (const route of ['/', '/work', '/blog', '/admin/login']) {
     expect(results.violations).toEqual([]);
   });
 }
+
+test('the public contact page exposes the inquiry fields', async ({ page }) => {
+  await page.goto('/contact');
+  await expect(page.getByRole('heading', { name: 'Contact', level: 1 })).toBeVisible();
+  for (const label of ['Name', 'Email', 'Message']) {
+    await expect(page.getByLabel(label, { exact: true })).toBeVisible();
+  }
+  const button = page.getByRole('button', { name: 'Send message' });
+  await expect(button).toBeVisible();
+  if (await button.isDisabled())
+    await expect(page.getByText('Email delivery is coming soon.')).toBeVisible();
+});
