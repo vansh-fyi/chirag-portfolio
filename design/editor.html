@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Writing Studio — Chirag Mohan</title>
+  <meta name="description" content="Distraction-free publishing studio with block reordering and contextual formatting.">
+
+  <!-- Fonts: Newsreader / Georgia + Caveat + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            cursive: ['Caveat', 'cursive'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <style>
+    [contenteditable]:empty:before {
+      content: attr(data-placeholder);
+      color: rgb(120 113 108 / 0.55);
+      cursor: text;
+    }
+    .footnote-ref {
+      font-size: 0.75em;
+      vertical-align: super;
+      text-decoration: none;
+      color: rgb(68 64 60);
+      font-weight: 600;
+      padding: 0 2px;
+    }
+    .footnote-ref:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body class="bg-stone-300 text-stone-900 font-serif min-h-screen antialiased selection:bg-stone-400 selection:text-stone-950">
+
+  <!-- Sticky Fixed Top Navigation Header -->
+  <header class="sticky top-0 z-50 w-full bg-stone-300/95 backdrop-blur-md border-b border-stone-400/40">
+    <div class="max-w-4xl mx-auto px-6 py-3.5 flex justify-between items-center">
+      <a href="index.html" class="site-title text-xl font-bold tracking-tight text-stone-950 no-underline hover:opacity-75 transition-opacity">Chirag Mohan</a>
+      <nav class="flex gap-6 sm:gap-8 items-center">
+        <a href="index.html#work" class="text-sm font-medium text-stone-900 no-underline tracking-wide hover:opacity-70 transition-opacity">Works</a>
+        <a href="index.html#blog" class="text-sm font-medium text-stone-900 no-underline tracking-wide hover:opacity-70 transition-opacity">Blog</a>
+        <a href="index.html#about" class="text-sm font-medium text-stone-900 no-underline tracking-wide hover:opacity-70 transition-opacity">About</a>
+        <a href="index.html#contact" class="text-sm font-medium text-stone-900 no-underline tracking-wide hover:opacity-70 transition-opacity">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Dedicated Writing Tools Top Bar (Docked under Fixed Header) -->
+  <div class="sticky top-[53px] z-40 bg-stone-400/95 backdrop-blur-md border-b border-stone-500/30 px-4 py-2.5 shadow-sm">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-4 flex-wrap">
+      
+      <!-- Left: Writing & Formatting Tools (Paragraph H1-H6, Bold, Italic, Underline, Bullets, Notes) -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <!-- Paragraph / H1-H6 Dropdown -->
+        <select id="headingSelect" class="bg-stone-300/80 border border-stone-500/40 rounded px-2.5 py-1 font-serif text-xs sm:text-sm text-stone-900 outline-none cursor-pointer focus:ring-1 focus:ring-stone-600" onchange="formatHeading(this.value)">
+          <option value="p">Paragraph</option>
+          <option value="h1">Heading 1</option>
+          <option value="h2">Heading 2</option>
+          <option value="h3">Heading 3</option>
+          <option value="h4">Heading 4</option>
+          <option value="h5">Heading 5</option>
+          <option value="h6">Heading 6</option>
+        </select>
+
+        <div class="w-px h-4 bg-stone-500/40 mx-1"></div>
+
+        <!-- Inline formatting tools -->
+        <button onclick="formatCmd('bold')" class="px-2 py-1 rounded text-stone-900 hover:bg-stone-500/20 cursor-pointer transition-colors text-xs sm:text-sm font-bold" title="Bold (Ctrl/Cmd+B)">
+          B
+        </button>
+        <button onclick="formatCmd('italic')" class="px-2 py-1 rounded text-stone-900 hover:bg-stone-500/20 cursor-pointer transition-colors text-xs sm:text-sm italic" title="Italics (Ctrl/Cmd+I)">
+          I
+        </button>
+        <button onclick="formatCmd('underline')" class="px-2 py-1 rounded text-stone-900 hover:bg-stone-500/20 cursor-pointer transition-colors text-xs sm:text-sm underline underline-offset-2" title="Underline (Ctrl/Cmd+U)">
+          U
+        </button>
+
+        <div class="w-px h-4 bg-stone-500/40 mx-1"></div>
+
+        <!-- Bullets & Lists -->
+        <button onclick="formatCmd('insertUnorderedList')" class="p-1.5 rounded text-stone-900 hover:bg-stone-500/20 cursor-pointer transition-colors flex items-center justify-center text-xs sm:text-sm" title="Bullet List">
+          <i data-lucide="list" class="w-4 h-4"></i>
+        </button>
+        <button onclick="formatCmd('insertOrderedList')" class="p-1.5 rounded text-stone-900 hover:bg-stone-500/20 cursor-pointer transition-colors flex items-center justify-center text-xs sm:text-sm" title="Numbered List">
+          <i data-lucide="list-ordered" class="w-4 h-4"></i>
+        </button>
+
+        <div class="w-px h-4 bg-stone-500/40 mx-1"></div>
+
+        <!-- Footnote & End Note -->
+        <button onclick="insertFootnote()" class="px-2 py-1 rounded text-stone-900 hover:bg-stone-500/20 cursor-pointer transition-colors font-serif text-xs font-medium" title="Insert Footnote">
+          fn<sup>1</sup>
+        </button>
+        <button onclick="insertEndnote()" class="px-2 py-1 rounded text-stone-900 hover:bg-stone-500/20 cursor-pointer transition-colors font-serif text-xs font-medium" title="Insert Endnote">
+          en<sup>i</sup>
+        </button>
+      </div>
+
+      <!-- Right: Type, Word Count, Read Time, Save Button -->
+      <div class="flex items-center gap-3 ml-auto flex-wrap text-xs">
+        <!-- Type Selection Dropdown (Work vs Blog) -->
+        <div class="flex items-center gap-1.5">
+          <label for="modeSelect" class="text-xs text-stone-600 select-none">Type:</label>
+          <select id="modeSelect" onchange="setMode(this.value)" class="bg-stone-300/80 border border-stone-500/40 rounded px-2.5 py-1 font-serif text-xs text-stone-900 outline-none cursor-pointer focus:ring-1 focus:ring-stone-600 font-medium">
+            <option value="work">Work</option>
+            <option value="blog">Blog</option>
+          </select>
+        </div>
+
+        <div class="w-px h-4 bg-stone-500/40"></div>
+
+        <!-- Metrics: Word count & Read time -->
+        <span class="text-stone-700 whitespace-nowrap" id="wordCount">0 words</span>
+        <span class="text-stone-500 select-none">·</span>
+        <span class="text-stone-700 whitespace-nowrap" id="readTime">1 min read</span>
+
+        <div class="w-px h-4 bg-stone-500/40"></div>
+
+        <!-- Save Action -->
+        <button onclick="saveDraft(true)" class="px-3.5 py-1.5 rounded-full border border-stone-900 bg-stone-900 text-stone-100 font-serif text-xs uppercase tracking-wider cursor-pointer hover:bg-stone-800 transition-colors shadow-sm">Save</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Floating Selection Bubble Toolbar (Appears on Text Highlight) -->
+  <div id="selectionBubble" class="fixed z-50 bg-stone-900 text-stone-100 rounded-lg shadow-xl px-2 py-1.5 hidden items-center gap-1 border border-stone-800 transition-opacity duration-150">
+    <button onmousedown="handleBubbleClick(event, 'bold')" class="px-2 py-1 hover:bg-stone-800 rounded font-bold text-xs" title="Bold">B</button>
+    <button onmousedown="handleBubbleClick(event, 'italic')" class="px-2 py-1 hover:bg-stone-800 rounded italic text-xs" title="Italic">I</button>
+    <button onmousedown="handleBubbleClick(event, 'underline')" class="px-2 py-1 hover:bg-stone-800 rounded underline text-xs" title="Underline">U</button>
+    
+    <div class="w-px h-3.5 bg-stone-700 mx-1"></div>
+    
+    <button onmousedown="handleBubbleHeading(event, 'h1')" class="px-2 py-1 hover:bg-stone-800 rounded text-xs font-semibold" title="Heading 1">H1</button>
+    <button onmousedown="handleBubbleHeading(event, 'h2')" class="px-2 py-1 hover:bg-stone-800 rounded text-xs font-semibold" title="Heading 2">H2</button>
+    
+    <div class="w-px h-3.5 bg-stone-700 mx-1"></div>
+    
+    <button onmousedown="handleBubbleLink(event)" class="p-1 hover:bg-stone-800 rounded flex items-center justify-center text-xs" title="Insert Link">
+      <i data-lucide="link" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+
+  <!-- Main Writing Canvas Container -->
+  <main class="max-w-3xl mx-auto my-10 mb-28 px-6 relative">
+
+    <!-- Block Hover Gutter (Plus Button + 6-Dot Drag Handle) -->
+    <div id="blockGutter" class="absolute -left-12 top-0 hidden items-center gap-0.5 z-30 transition-all duration-75">
+      <!-- In-Section Plus Button: Opens contextual block menu -->
+      <button id="gutterAddBtn" onclick="toggleAddBlockMenu(event)" class="w-6 h-6 rounded flex items-center justify-center text-stone-600 hover:text-stone-900 hover:bg-stone-400/50 cursor-pointer transition-colors" title="Add block below">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+      </button>
+
+      <!-- 6-Dot Drag Arrangement Handle -->
+      <div id="gutterDragHandle" draggable="true" class="w-6 h-6 rounded flex items-center justify-center text-stone-600 hover:text-stone-900 hover:bg-stone-400/50 cursor-grab active:cursor-grabbing transition-colors" title="Drag to reorder section">
+        <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+      </div>
+    </div>
+
+    <!-- In-Section Add Block Popover Menu -->
+    <div id="addBlockMenu" class="absolute hidden z-40 bg-stone-900 text-stone-100 rounded-lg shadow-xl p-1.5 w-52 text-xs border border-stone-800">
+      <div class="px-2 py-1 text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Add Section Content</div>
+      
+      <button onclick="insertImageBlock()" class="w-full text-left px-2.5 py-1.5 rounded hover:bg-stone-800 flex items-center gap-2.5 cursor-pointer">
+        <i data-lucide="image" class="w-4 h-4 text-stone-300"></i>
+        <span>Image & Caption</span>
+      </button>
+      
+      <button onclick="insertScriptCueBlock()" class="w-full text-left px-2.5 py-1.5 rounded hover:bg-stone-800 flex items-center gap-2.5 cursor-pointer font-mono">
+        <i data-lucide="film" class="w-4 h-4 text-stone-300"></i>
+        <span>Script Cue Box</span>
+      </button>
+      
+      <button onclick="insertQuoteBlock()" class="w-full text-left px-2.5 py-1.5 rounded hover:bg-stone-800 flex items-center gap-2.5 cursor-pointer">
+        <i data-lucide="quote" class="w-4 h-4 text-stone-300"></i>
+        <span>Pull Quote</span>
+      </button>
+
+      <button onclick="insertCalloutBlock()" class="w-full text-left px-2.5 py-1.5 rounded hover:bg-stone-800 flex items-center gap-2.5 cursor-pointer">
+        <i data-lucide="info" class="w-4 h-4 text-stone-300"></i>
+        <span>Callout Box</span>
+      </button>
+
+      <button onclick="insertDividerBlock()" class="w-full text-left px-2.5 py-1.5 rounded hover:bg-stone-800 flex items-center gap-2.5 cursor-pointer">
+        <i data-lucide="minus" class="w-4 h-4 text-stone-300"></i>
+        <span>Divider Line</span>
+      </button>
+    </div>
+
+    <!-- Tag Management Bar -->
+    <div class="flex flex-wrap items-center gap-2 text-sm mb-7" id="tagList">
+      <span class="text-xs text-stone-600 opacity-80 select-none">Tags:</span>
+      <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-stone-500/40 bg-stone-200/50 text-xs text-stone-900">
+        <span>#ReelScript</span>
+        <button onclick="removeTag(this)" class="bg-transparent border-0 cursor-pointer text-stone-700 hover:text-stone-950 text-sm leading-none ml-0.5">×</button>
+      </div>
+      <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-stone-500/40 bg-stone-200/50 text-xs text-stone-900">
+        <span>#ScienceHistory</span>
+        <button onclick="removeTag(this)" class="bg-transparent border-0 cursor-pointer text-stone-700 hover:text-stone-950 text-sm leading-none ml-0.5">×</button>
+      </div>
+      <input type="text" class="bg-transparent border-0 border-b border-stone-500/40 outline-none font-serif text-xs sm:text-sm text-stone-900 px-1 py-0.5 w-28 focus:border-stone-800" id="tagInput" placeholder="+ Add tag" onkeydown="handleTagKey(event)">
+    </div>
+
+    <!-- Cover Image Box -->
+    <div class="mb-8 overflow-hidden bg-stone-900 relative group" id="coverBox">
+      <img id="coverImage" src="../work/A script for a reel based on how ORS was discovered/1793197515985.png" alt="Cover" class="w-full h-auto max-h-96 object-cover block">
+      <button onclick="promptCover()" class="absolute top-3 right-3 px-2.5 py-1 bg-stone-900/80 hover:bg-stone-900 text-stone-200 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity">Change Image</button>
+      <input type="text" id="coverCaption" class="w-full bg-stone-300 border-0 text-center font-serif italic text-xs py-2 text-stone-700 outline-none focus:text-stone-900" placeholder="Type caption for image (optional)">
+    </div>
+
+    <!-- Title & Dek -->
+    <div class="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight tracking-tight text-stone-900 outline-none mb-4" id="titleInput" contenteditable="true" data-placeholder="Title" oninput="onContentEdit()">
+      How ORS Was Discovered- Reel Script
+    </div>
+
+    <div class="text-lg sm:text-xl italic leading-relaxed text-stone-800 opacity-90 outline-none mb-8" id="dekInput" contenteditable="true" data-placeholder="Tell your story or enter a subtitle..." oninput="onContentEdit()">
+      How a simple mixture of salt, sugar, and water saved over 50 million lives during the 1971 cholera outbreak.
+    </div>
+
+    <!-- Editable Body Container -->
+    <div class="min-h-96 outline-none text-base sm:text-lg leading-relaxed text-stone-900 [&>p]:mb-6 [&>h1]:text-3xl [&>h1]:font-bold [&>h1]:text-stone-900 [&>h1]:mt-10 [&>h1]:mb-4 [&>h2]:text-2xl [&>h2]:font-bold [&>h2]:text-stone-900 [&>h2]:mt-10 [&>h2]:mb-4 [&>h3]:text-xl [&>h3]:font-bold [&>h3]:text-stone-900 [&>h3]:mt-8 [&>h3]:mb-3 [&>h4]:text-lg [&>h4]:font-bold [&>h4]:text-stone-900 [&>h4]:mt-6 [&>h4]:mb-2 [&>h5]:text-base [&>h5]:font-bold [&>h5]:text-stone-900 [&>h5]:mt-4 [&>h5]:mb-2 [&>h6]:text-sm [&>h6]:font-bold [&>h6]:text-stone-900 [&>h6]:mt-3 [&>h6]:mb-1 [&>blockquote]:border-l-2 [&>blockquote]:border-stone-900 [&>blockquote]:pl-5 [&>blockquote]:italic [&>blockquote]:text-lg [&>blockquote]:sm:text-xl [&>blockquote]:my-8 [&>blockquote]:leading-relaxed [&>blockquote]:text-stone-900 [&>ul]:list-disc [&>ul]:ml-6 [&>ul]:mb-6 [&>ol]:list-decimal [&>ol]:ml-6 [&>ol]:mb-6" id="bodyInput" contenteditable="true" data-placeholder="Tell your story..." oninput="onContentEdit()">
+      <p>
+        In the monsoon of 1971, amidst the refugee camps of the Bangladesh Liberation War, an invisible enemy struck faster than bullets: cholera. Patients were dying within hours from catastrophic dehydration. Standard treatment was intravenous saline bags—but supply lines were cut, hospitals were overflowing, and IV fluid supplies completely dried up.
+      </p>
+
+      <blockquote>
+        "If we wait for clean IV bags from Geneva, five thousand people will be dead before morning." — Dr. Dilip Mahalanabis
+      </blockquote>
+
+      <h2>The Radical Kitchen Solution</h2>
+
+      <p>
+        Dr. Dilip Mahalanabis made an audacious call. Instead of waiting for sterile needles and IV stands, he turned to basic human biochemistry: the sodium-glucose cotransporter in the human small intestine. If you mix table salt, sugar, and clean water in precise proportions, the intestinal wall absorbs fluid 25 times faster than plain water alone.
+      </p>
+
+      <div class="font-mono text-xs sm:text-sm bg-stone-400/20 border-l-4 border-stone-900 p-4 sm:p-5 my-7 leading-relaxed text-stone-900" contenteditable="false">
+        <div>[SCRIPT CUE · CAMERA FAST ZOOM]</div>
+        <div><strong>HOST (V.O.):</strong> "Two teaspoons of sugar. Half a teaspoon of salt. One liter of boiled water. That's it. It costs less than 5 cents to brew."</div>
+        <div class="text-xs text-stone-700 opacity-80 mt-1">(Visual: Split screen comparing $40 sterile IV setup vs. 5-cent glass of ORS)</div>
+      </div>
+
+      <p>
+        Within two weeks, cholera mortality in the refugee camp plummeted from over 30% to under 3%. Today, ORS has saved an estimated 50 million children worldwide.
+      </p>
+    </div>
+
+  </main>
+
+  <!-- Floating Preview Button (Bottom Left) -->
+  <button onclick="openPreviewModal()" class="fixed bottom-6 left-6 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-stone-900 text-stone-100 shadow-xl border border-stone-800 hover:bg-stone-800 transition-all duration-200 active:scale-95 cursor-pointer text-xs font-serif uppercase tracking-wider group" title="Open Preview">
+    <i data-lucide="eye" class="w-4 h-4 text-stone-300 group-hover:text-stone-100 transition-colors"></i>
+    <span>Preview</span>
+  </button>
+
+  <!-- Preview Modal Popup -->
+  <div id="previewModal" class="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-6 transition-opacity duration-200" onclick="handleModalBackdropClick(event)">
+    <div class="relative w-full max-w-4xl h-[92vh] bg-stone-300 rounded-2xl shadow-2xl flex flex-col border border-stone-400 overflow-hidden" onclick="event.stopPropagation()">
+      <!-- Modal Top Bar with Close Cross Button -->
+      <div class="flex items-center justify-between px-6 py-3.5 border-b border-stone-400/60 bg-stone-400/30">
+        <div class="flex items-center gap-2 text-stone-800 text-xs font-serif uppercase tracking-wider">
+          <i data-lucide="eye" class="w-3.5 h-3.5 text-stone-600"></i>
+          <span class="font-semibold">Live Article Preview</span>
+        </div>
+        <button onclick="closePreviewModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-stone-700 hover:text-stone-950 hover:bg-stone-400/60 transition-colors cursor-pointer" title="Close Preview (Esc)">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body (Embeds live preview iframe) -->
+      <div class="flex-1 w-full h-full overflow-hidden bg-stone-300">
+        <iframe id="previewIframe" src="about:blank" class="w-full h-full border-0"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Toast Notification -->
+  <div id="saveToast" class="fixed bottom-6 right-6 bg-stone-900 text-stone-100 text-xs px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50 flex items-center gap-2">
+    <span>Draft saved successfully</span>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    let currentMode = 'work';
+    let tags = ['#ReelScript', '#ScienceHistory'];
+    let activeHoveredBlock = null;
+    let draggedBlock = null;
+
+    const bodyInput = document.getElementById('bodyInput');
+    const blockGutter = document.getElementById('blockGutter');
+    const addBlockMenu = document.getElementById('addBlockMenu');
+    const selectionBubble = document.getElementById('selectionBubble');
+    const gutterDragHandle = document.getElementById('gutterDragHandle');
+
+    // Mode Selector: Work vs Blog
+    function setMode(mode) {
+      currentMode = mode;
+      const select = document.getElementById('modeSelect');
+      if (select && select.value !== mode) {
+        select.value = mode;
+      }
+      saveDraft();
+    }
+
+    // Top Bar Formatting Commands
+    function formatCmd(cmd, val = null) {
+      document.execCommand(cmd, false, val);
+      onContentEdit();
+    }
+
+    function formatHeading(tag) {
+      if (!tag) return;
+      document.execCommand('formatBlock', false, tag);
+      onContentEdit();
+    }
+
+    // Footnotes & Endnotes
+    function insertFootnote() {
+      const existing = document.querySelectorAll('.footnote-ref').length;
+      const num = existing + 1;
+      const refHtml = `<sup>[<a href="#fn${num}" id="fnref${num}" class="footnote-ref">${num}</a>]</sup>&nbsp;`;
+      document.execCommand('insertHTML', false, refHtml);
+
+      let list = document.getElementById('footnotesList');
+      if (!list) {
+        const section = document.createElement('div');
+        section.id = 'footnotesSection';
+        section.className = 'mt-12 pt-6 border-t border-stone-500/40 text-xs text-stone-700';
+        section.innerHTML = `
+          <h4 class="font-bold uppercase tracking-wider text-stone-800 mb-3 text-xs">Footnotes</h4>
+          <ol class="list-decimal ml-5 space-y-1" id="footnotesList"></ol>
+        `;
+        bodyInput.appendChild(section);
+        list = document.getElementById('footnotesList');
+      }
+
+      const li = document.createElement('li');
+      li.id = `fn${num}`;
+      li.innerHTML = `<span>Footnote ${num} note text...</span> <a href="#fnref${num}" class="text-stone-600 no-underline hover:underline">↩</a>`;
+      list.appendChild(li);
+
+      onContentEdit();
+    }
+
+    function insertEndnote() {
+      const existing = document.querySelectorAll('.endnote-ref').length;
+      const roman = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'][existing] || (existing + 1);
+      const refHtml = `<sup>(<a href="#en${roman}" id="enref${roman}" class="endnote-ref font-medium text-stone-700">${roman}</a>)</sup>&nbsp;`;
+      document.execCommand('insertHTML', false, refHtml);
+
+      let list = document.getElementById('endnotesList');
+      if (!list) {
+        const section = document.createElement('div');
+        section.id = 'endnotesSection';
+        section.className = 'mt-10 pt-6 border-t border-stone-500/40 text-xs text-stone-700';
+        section.innerHTML = `
+          <h4 class="font-bold uppercase tracking-wider text-stone-800 mb-3 text-xs">Endnotes</h4>
+          <ol class="list-[lower-roman] ml-5 space-y-1" id="endnotesList"></ol>
+        `;
+        bodyInput.appendChild(section);
+        list = document.getElementById('endnotesList');
+      }
+
+      const li = document.createElement('li');
+      li.id = `en${roman}`;
+      li.innerHTML = `<span>Endnote citation ${roman}...</span> <a href="#enref${roman}" class="text-stone-600 no-underline hover:underline">↩</a>`;
+      list.appendChild(li);
+
+      onContentEdit();
+    }
+
+    // ==========================================
+    // BLOCK HOVER GUTTER & DRAG REORDERING
+    // ==========================================
+    bodyInput.addEventListener('mousemove', (e) => {
+      let target = e.target;
+      while (target && target.parentElement !== bodyInput) {
+        target = target.parentElement;
+      }
+      if (target && target.parentElement === bodyInput && target.id !== 'footnotesSection' && target.id !== 'endnotesSection') {
+        activeHoveredBlock = target;
+        positionGutter(target);
+      }
+    });
+
+    function positionGutter(block) {
+      if (!block) return;
+      const mainRect = document.querySelector('main').getBoundingClientRect();
+      const blockRect = block.getBoundingClientRect();
+      const topOffset = blockRect.top - mainRect.top;
+      
+      blockGutter.style.top = `${topOffset + 4}px`;
+      blockGutter.classList.remove('hidden');
+      blockGutter.classList.add('flex');
+    }
+
+    document.addEventListener('mousemove', (e) => {
+      const main = document.querySelector('main');
+      if (!main.contains(e.target) && !blockGutter.contains(e.target) && !addBlockMenu.contains(e.target)) {
+        if (addBlockMenu.classList.contains('hidden')) {
+          blockGutter.classList.add('hidden');
+          blockGutter.classList.remove('flex');
+        }
+      }
+    });
+
+    // Toggle In-Section Add Block Menu
+    function toggleAddBlockMenu(e) {
+      e.stopPropagation();
+      if (!activeHoveredBlock) return;
+      
+      const isHidden = addBlockMenu.classList.contains('hidden');
+      if (isHidden) {
+        const gutterRect = blockGutter.getBoundingClientRect();
+        const mainRect = document.querySelector('main').getBoundingClientRect();
+        addBlockMenu.style.top = `${gutterRect.bottom - mainRect.top + 6}px`;
+        addBlockMenu.style.left = '0px';
+        addBlockMenu.classList.remove('hidden');
+      } else {
+        addBlockMenu.classList.add('hidden');
+      }
+    }
+
+    // In-Section Content Block Insertions
+    function insertImageBlock() {
+      addBlockMenu.classList.add('hidden');
+      const url = prompt('Enter Image URL:', 'https://images.unsplash.com/photo-1516962215378-7fa2e137ae93?auto=format&fit=crop&w=1000&q=80');
+      if (!url) return;
+      const caption = prompt('Enter Image Caption (optional):', 'Scene study frame.');
+
+      const figure = document.createElement('figure');
+      figure.className = 'my-8 bg-stone-900 overflow-hidden';
+      figure.innerHTML = `
+        <img src="${url}" alt="Article graphic" class="w-full h-auto max-h-96 object-cover block">
+        ${caption ? `<figcaption class="text-xs italic text-center py-2 text-stone-700 bg-stone-300" contenteditable="true">${caption}</figcaption>` : ''}
+      `;
+
+      insertAfterActiveBlock(figure);
+    }
+
+    function insertScriptCueBlock() {
+      addBlockMenu.classList.add('hidden');
+      const cue = document.createElement('div');
+      cue.className = 'font-mono text-xs sm:text-sm bg-stone-400/20 border-l-4 border-stone-900 p-4 sm:p-5 my-7 leading-relaxed text-stone-900';
+      cue.contentEditable = 'false';
+      cue.innerHTML = `
+        <div>[SCRIPT CUE · SCENE CUE]</div>
+        <div contenteditable="true"><strong>HOST:</strong> "Dialogue line goes here..."</div>
+        <div class="text-xs text-stone-700 opacity-80 mt-1" contenteditable="true">(Visual direction or camera timing note)</div>
+      `;
+      insertAfterActiveBlock(cue);
+    }
+
+    function insertQuoteBlock() {
+      addBlockMenu.classList.add('hidden');
+      const blockquote = document.createElement('blockquote');
+      blockquote.innerHTML = '"A striking pull quote that anchors the story\'s central truth."';
+      insertAfterActiveBlock(blockquote);
+    }
+
+    function insertCalloutBlock() {
+      addBlockMenu.classList.add('hidden');
+      const callout = document.createElement('div');
+      callout.className = 'p-4 my-6 bg-stone-400/30 border border-stone-500/40 rounded-lg text-sm text-stone-900 leading-relaxed';
+      callout.innerHTML = '<strong>Key Insight:</strong> Add context, historical background, or reference notes here.';
+      insertAfterActiveBlock(callout);
+    }
+
+    function insertDividerBlock() {
+      addBlockMenu.classList.add('hidden');
+      const hr = document.createElement('hr');
+      hr.className = 'my-10 border-t border-stone-500/40';
+      insertAfterActiveBlock(hr);
+    }
+
+    function insertAfterActiveBlock(newEl) {
+      if (activeHoveredBlock && activeHoveredBlock.parentElement === bodyInput) {
+        bodyInput.insertBefore(newEl, activeHoveredBlock.nextElementSibling);
+      } else {
+        bodyInput.appendChild(newEl);
+      }
+      const p = document.createElement('p');
+      p.innerHTML = '<br>';
+      bodyInput.insertBefore(p, newEl.nextElementSibling);
+
+      onContentEdit();
+      lucide.createIcons();
+      positionGutter(newEl);
+    }
+
+    // 6-Dot Arrangement Drag & Drop Logic
+    gutterDragHandle.addEventListener('dragstart', (e) => {
+      if (!activeHoveredBlock) return;
+      draggedBlock = activeHoveredBlock;
+      draggedBlock.classList.add('opacity-40');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/html', draggedBlock.outerHTML);
+    });
+
+    gutterDragHandle.addEventListener('dragend', () => {
+      if (draggedBlock) {
+        draggedBlock.classList.remove('opacity-40');
+        draggedBlock = null;
+      }
+      document.querySelectorAll('#bodyInput > *').forEach(c => c.style.borderTop = '');
+    });
+
+    bodyInput.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      let target = e.target;
+      while (target && target.parentElement !== bodyInput) {
+        target = target.parentElement;
+      }
+      if (target && target !== draggedBlock && target.parentElement === bodyInput) {
+        const rect = target.getBoundingClientRect();
+        const mid = rect.top + rect.height / 2;
+        document.querySelectorAll('#bodyInput > *').forEach(c => c.style.borderTop = '');
+        if (e.clientY < mid) {
+          target.style.borderTop = '2px solid rgb(41 37 36)';
+        } else {
+          if (target.nextElementSibling) {
+            target.nextElementSibling.style.borderTop = '2px solid rgb(41 37 36)';
+          }
+        }
+      }
+    });
+
+    bodyInput.addEventListener('drop', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('#bodyInput > *').forEach(c => c.style.borderTop = '');
+      let target = e.target;
+      while (target && target.parentElement !== bodyInput) {
+        target = target.parentElement;
+      }
+      if (target && draggedBlock && target !== draggedBlock && target.parentElement === bodyInput) {
+        const rect = target.getBoundingClientRect();
+        const mid = rect.top + rect.height / 2;
+        if (e.clientY < mid) {
+          bodyInput.insertBefore(draggedBlock, target);
+        } else {
+          bodyInput.insertBefore(draggedBlock, target.nextElementSibling);
+        }
+        onContentEdit();
+        positionGutter(draggedBlock);
+      }
+    });
+
+    // Close Add Block Menu on Click Outside
+    document.addEventListener('click', (e) => {
+      if (!addBlockMenu.contains(e.target) && e.target !== document.getElementById('gutterAddBtn')) {
+        addBlockMenu.classList.add('hidden');
+      }
+    });
+
+    // ==========================================
+    // FLOATING SELECTION BUBBLE TOOLBAR
+    // ==========================================
+    function checkTextSelection() {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+        selectionBubble.classList.add('hidden');
+        selectionBubble.classList.remove('flex');
+        return;
+      }
+
+      const text = sel.toString().trim();
+      if (!text) {
+        selectionBubble.classList.add('hidden');
+        selectionBubble.classList.remove('flex');
+        return;
+      }
+
+      const anchor = sel.anchorNode;
+      const editable = anchor && (anchor.nodeType === 3 ? anchor.parentElement : anchor).closest('[contenteditable="true"]');
+      if (!editable) {
+        selectionBubble.classList.add('hidden');
+        selectionBubble.classList.remove('flex');
+        return;
+      }
+
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      selectionBubble.classList.remove('hidden');
+      selectionBubble.classList.add('flex');
+      lucide.createIcons();
+
+      const bubbleWidth = selectionBubble.offsetWidth || 230;
+      const bubbleHeight = selectionBubble.offsetHeight || 38;
+
+      let left = rect.left + (rect.width / 2) - (bubbleWidth / 2);
+      let top = rect.top - bubbleHeight - 8;
+
+      if (top < 10) top = rect.bottom + 8;
+      if (left < 10) left = 10;
+      if (left + bubbleWidth > window.innerWidth - 10) {
+        left = window.innerWidth - bubbleWidth - 10;
+      }
+
+      selectionBubble.style.left = `${left}px`;
+      selectionBubble.style.top = `${top}px`;
+    }
+
+    function handleBubbleClick(e, cmd) {
+      e.preventDefault();
+      document.execCommand(cmd, false, null);
+      onContentEdit();
+    }
+
+    function handleBubbleHeading(e, tag) {
+      e.preventDefault();
+      document.execCommand('formatBlock', false, tag);
+      onContentEdit();
+    }
+
+    function handleBubbleLink(e) {
+      e.preventDefault();
+      const url = prompt('Enter URL:');
+      if (url) {
+        document.execCommand('createLink', false, url);
+        onContentEdit();
+      }
+    }
+
+    document.addEventListener('selectionchange', checkTextSelection);
+    document.addEventListener('mouseup', checkTextSelection);
+    document.addEventListener('keyup', checkTextSelection);
+
+    // ==========================================
+    // METRICS, TAGS & STORAGE
+    // ==========================================
+    function promptCover() {
+      const url = prompt('Enter image URL or path:', document.getElementById('coverImage').src);
+      if (url) {
+        document.getElementById('coverImage').src = url;
+        saveDraft();
+      }
+    }
+
+    function handleTagKey(e) {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+        const input = document.getElementById('tagInput');
+        let val = input.value.trim();
+        if (val) {
+          if (!val.startsWith('#')) val = '#' + val;
+          if (!tags.includes(val)) {
+            tags.push(val);
+            renderTags();
+            saveDraft();
+          }
+          input.value = '';
+        }
+      }
+    }
+
+    function removeTag(btn) {
+      const text = btn.parentElement.querySelector('span').textContent;
+      tags = tags.filter(t => t !== text);
+      renderTags();
+      saveDraft();
+    }
+
+    function renderTags() {
+      const container = document.getElementById('tagList');
+      const input = document.getElementById('tagInput');
+      container.innerHTML = '<span class="text-xs text-stone-600 opacity-80 select-none">Tags:</span>';
+      tags.forEach(t => {
+        const chip = document.createElement('div');
+        chip.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-stone-500/40 bg-stone-200/50 text-xs text-stone-900';
+        chip.innerHTML = `<span>${t}</span> <button onclick="removeTag(this)" class="bg-transparent border-0 cursor-pointer text-stone-700 hover:text-stone-950 text-sm leading-none ml-0.5">×</button>`;
+        container.appendChild(chip);
+      });
+      container.appendChild(input);
+    }
+
+    function onContentEdit() {
+      const body = document.getElementById('bodyInput').innerText || '';
+      const words = body.trim().split(/\s+/).filter(w => w.length > 0).length;
+      document.getElementById('wordCount').textContent = words + (words === 1 ? ' word' : ' words');
+      
+      const readMin = Math.max(1, Math.ceil(words / 200));
+      document.getElementById('readTime').textContent = `${readMin} min read`;
+
+      saveDraft(false);
+    }
+
+    function saveDraft(showToast = false) {
+      const draft = {
+        mode: currentMode,
+        tags: tags,
+        cover: document.getElementById('coverImage').src,
+        caption: document.getElementById('coverCaption').value,
+        title: document.getElementById('titleInput').innerHTML,
+        subtitle: document.getElementById('dekInput').innerHTML,
+        body: document.getElementById('bodyInput').innerHTML
+      };
+      localStorage.setItem('chirag_story_draft', JSON.stringify(draft));
+      
+      const indicator = document.getElementById('saveIndicator');
+      if (indicator) {
+        indicator.textContent = 'Saved ✓';
+        setTimeout(() => { indicator.textContent = 'Saved'; }, 2000);
+      }
+
+      if (showToast) {
+        const toast = document.getElementById('saveToast');
+        toast.classList.remove('opacity-0', 'pointer-events-none');
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'pointer-events-none');
+        }, 2200);
+      }
+    }
+
+    // ==========================================
+    // FLOATING PREVIEW MODAL POPUP
+    // ==========================================
+    function openPreviewModal() {
+      saveDraft(false);
+      const modal = document.getElementById('previewModal');
+      const iframe = document.getElementById('previewIframe');
+      iframe.src = `preview.html?source=draft&t=${Date.now()}`;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
+      lucide.createIcons();
+    }
+
+    function closePreviewModal() {
+      const modal = document.getElementById('previewModal');
+      const iframe = document.getElementById('previewIframe');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      iframe.src = 'about:blank';
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function handleModalBackdropClick(e) {
+      if (e.target.id === 'previewModal') {
+        closePreviewModal();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closePreviewModal();
+      }
+    });
+
+    // Initialize from saved draft if available
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = localStorage.getItem('chirag_story_draft');
+      if (saved) {
+        try {
+          const draft = JSON.parse(saved);
+          if (draft.mode) setMode(draft.mode);
+          if (draft.tags) { tags = draft.tags; renderTags(); }
+          if (draft.cover) document.getElementById('coverImage').src = draft.cover;
+          if (draft.caption) document.getElementById('coverCaption').value = draft.caption;
+          if (draft.title) document.getElementById('titleInput').innerHTML = draft.title;
+          if (draft.subtitle) document.getElementById('dekInput').innerHTML = draft.subtitle;
+          if (draft.body) document.getElementById('bodyInput').innerHTML = draft.body;
+        } catch(e) {}
+      }
+      onContentEdit();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

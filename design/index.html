@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chirag Mohan</title>
+  <meta name="description" content="Chirag Mohan — Freelance writer and scriptwriter.">
+
+  <!-- Fonts: Newsreader / Georgia Serif fallback + Caveat for handwriting -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            cursive: ['Caveat', 'cursive'],
+          },
+          keyframes: {
+            cursorBlink: {
+              '0%, 45%': { opacity: '1' },
+              '50%, 95%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            }
+          },
+          animation: {
+            'cursor-blink': 'cursorBlink 0.75s infinite ease-in-out',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- GSAP Core -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+</head>
+<body class="bg-stone-300 text-stone-900 font-serif antialiased pb-20 overflow-x-hidden selection:bg-stone-400 selection:text-stone-950">
+
+  <!-- ============================================== -->
+  <!-- SPLASH OPENING LOADER (Typewriter + Pen)       -->
+  <!-- ============================================== -->
+  <div id="splashLoader" class="fixed inset-0 w-screen h-screen bg-stone-300 text-stone-900 z-50 flex flex-col items-center justify-center p-6 cursor-pointer" onclick="skipSplash()">
+    <div class="splash-inner flex flex-col items-center justify-center text-center min-h-56">
+      
+      <!-- Typewriter Name with Cursor -->
+      <h1 class="splash-name font-serif text-5xl sm:text-6xl md:text-7xl font-semibold tracking-tight text-stone-900 leading-tight relative inline-block text-center mb-0">
+        <span id="typedName"></span><span class="blinking-cursor absolute left-full top-0 font-light ml-1 text-stone-900 animate-cursor-blink" id="splashCursor">|</span>
+      </h1>
+
+      <!-- SVG Mask Handwriting Stage -->
+      <svg viewBox="0 0 520 80" class="handwriting-svg-wrap w-full max-w-lg h-auto overflow-visible mx-auto mt-2 block">
+        <defs>
+          <!-- Mask that expands continuously to reveal ink -->
+          <mask id="inkMask">
+            <rect id="inkMaskRect" x="0" y="0" width="0" height="80" class="fill-white" />
+          </mask>
+          <!-- Subtle filter for realistic fountain pen shadow -->
+          <filter id="penShadow" x="-25%" y="-25%" width="160%" height="160%">
+            <feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="black" flood-opacity="0.25"/>
+          </filter>
+        </defs>
+
+        <!-- 1.5x Scaled Handwritten text -->
+        <text id="cursiveText" 
+              x="260" 
+              y="54" 
+              text-anchor="middle"
+              font-family="'Caveat', cursive" 
+              font-size="58" 
+              font-weight="400" 
+              letter-spacing="0.5" 
+              class="fill-stone-900" 
+              mask="url(#inkMask)">Creative Writer</text>
+
+        <!-- Classic Fountain Pen -->
+        <g id="fountainPenG" opacity="0" filter="url(#penShadow)">
+          <!-- Polished Golden Nib with tip at (0, 0) -->
+          <path d="M 0 0 C -1.5 -3 -3.8 -7 -3.8 -10 L -2.8 -13 L 2.8 -13 L 3.8 -10 C 3.8 -7 1.5 -3 0 0 Z" class="fill-amber-400 stroke-amber-600 stroke-1"/>
+          <path d="M 0 0 L -1.2 -8 L -2.8 -13 L 0 -13 Z" class="fill-amber-200 opacity-60"/>
+          <!-- Nib ink slit line -->
+          <line x1="0" y1="0" x2="0" y2="-9" class="stroke-stone-900 stroke-1"/>
+          <!-- Breather hole -->
+          <circle cx="0" cy="-9" r="0.9" class="fill-stone-900"/>
+          <!-- Matte dark grip -->
+          <path d="M -2.8 -13 L -2.5 -20 L 2.5 -20 L 2.8 -13 Z" class="fill-stone-800"/>
+          <!-- Gold accent ring -->
+          <path d="M -3.2 -20 L -3.2 -22.5 L 3.2 -22.5 L 3.2 -20 Z" class="fill-amber-400"/>
+          <!-- Deep lacquer barrel -->
+          <path d="M -3 -22.5 L -2.6 -56 C -2.6 -60 2.6 -60 2.6 -56 L 3 -22.5 Z" class="fill-stone-900"/>
+          <!-- Barrel highlight reflection -->
+          <line x1="-0.8" y1="-23" x2="-0.6" y2="-55" class="stroke-stone-600 stroke-1 opacity-60" stroke-linecap="round"/>
+          <!-- Gold pocket clip -->
+          <path d="M 1 -24 L 1 -48 C 1 -50 2.2 -50 2.2 -48 L 2.2 -24 Z" class="fill-amber-400 opacity-85"/>
+        </g>
+      </svg>
+
+    </div>
+
+    <div class="splash-skip-hint absolute bottom-8 text-xs tracking-widest uppercase opacity-45 font-serif text-stone-700">Click anywhere to enter</div>
+  </div>
+
+
+  <!-- ============================================== -->
+  <!-- FIXED / STICKY TOP NAVIGATION BAR              -->
+  <!-- ============================================== -->
+  <header class="sticky top-0 z-50 w-full bg-stone-300/90 backdrop-blur-md border-b border-stone-400/40">
+    <div class="max-w-4xl mx-auto px-6 py-4 flex justify-between items-center">
+      <a href="index.html" class="site-title text-xl font-bold tracking-tight text-stone-950 no-underline hover:opacity-75 transition-opacity">Chirag Mohan</a>
+      <nav class="flex gap-6 sm:gap-8 items-center">
+        <a href="#work" class="text-sm font-medium text-stone-900 no-underline tracking-wide hover:opacity-70 transition-opacity">Works</a>
+        <a href="#blog" class="text-sm font-medium text-stone-900 no-underline tracking-wide hover:opacity-70 transition-opacity">Blog</a>
+        <a href="#about" class="text-sm font-medium text-stone-900 no-underline tracking-wide hover:opacity-70 transition-opacity">About</a>
+        <a href="#contact" class="text-sm font-medium text-stone-900 no-underline tracking-wide hover:opacity-70 transition-opacity">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ============================================== -->
+  <!-- MAIN HOMEPAGE CONTENT                          -->
+  <!-- ============================================== -->
+  <div class="max-w-4xl mx-auto px-6 pt-10" id="mainContainer">
+
+    <!-- Hero / Chapter Section -->
+    <section id="about" class="max-w-2xl mb-16 md:mb-20 hero-section scroll-mt-24">
+      <!-- Book Chapter Header -->
+      <div class="chapter-header mb-6">
+        <div class="chapter-marker flex items-center gap-4 mb-3">
+          <span class="chapter-num font-serif text-xs sm:text-sm font-medium tracking-widest uppercase text-stone-600">Chapter I</span>
+          <span class="chapter-divider inline-block w-12 h-px bg-stone-500 opacity-60"></span>
+        </div>
+        <h1 class="chapter-title font-serif text-3xl sm:text-4xl md:text-5xl font-bold leading-tight tracking-tight text-stone-900 mb-6">Stories Crafted for Restless Minds.</h1>
+      </div>
+
+      <!-- Main Bio Paragraph -->
+      <p class="hero-bio text-base leading-relaxed text-stone-900 mb-4">
+        Writing is my practice—an ever-evolving craft where I blend storytelling with sharp analysis. While I love integrating research and human psychology into my personal work, I have no problem adapting my voice to best serve the story at hand. A writer with many faces, I shape narratives that inform, entertain, and challenge perspectives.
+      </p>
+
+      <!-- Passions -->
+      <div class="hero-field text-base leading-relaxed text-stone-900 mb-4">
+        <strong class="font-bold text-stone-900">Passions:</strong> Viral educational reels, true crime monologues, cultural essays, science history, and hot takes that hook restless digital audiences within the first three seconds.
+      </div>
+
+      <!-- Projects -->
+      <div class="hero-field text-base leading-relaxed text-stone-900 mb-4">
+        <strong class="font-bold text-stone-900">Projects:</strong> Scripting documentary YouTube narratives, ghostwriting high-retention video treatments for creators, and publishing my personal fiction series <em>The Toughest Choice</em>.
+      </div>
+    </section>
+
+
+    <!-- ============================================== -->
+    <!-- SECTION 1: WORK (Commercial / Client Works)     -->
+    <!-- ============================================== -->
+    <section id="work" class="scroll-mt-24">
+      <!-- Handwritten Section Title -->
+      <div class="section-title font-cursive text-3xl font-normal text-stone-900 mb-6 tracking-wide">
+        My Works
+      </div>
+
+      <div class="work-grid grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mb-6">
+        <!-- Work 1: ORS Discovery Reel -->
+        <a href="preview.html?story=ors" class="work-card group flex flex-col no-underline text-inherit">
+          <div class="work-thumb w-full aspect-square overflow-hidden bg-stone-900 mb-3">
+            <img src="../work/A script for a reel based on how ORS was discovered/1793197515985.png" alt="A script for a reel based on how ORS was discovered" class="w-full h-full object-cover block transition-transform duration-300 ease-out group-hover:scale-105">
+          </div>
+          <div class="work-title text-base font-bold leading-snug mb-1 text-stone-900 group-hover:underline underline-offset-2">
+            How ORS Was Discovered- Reel Script
+          </div>
+          <div class="work-desc text-sm leading-relaxed text-stone-700 opacity-95">
+            How a simple mixture of salt, sugar, and water saved over 50 million lives during the 1971 cholera outbreak.
+          </div>
+        </a>
+
+        <!-- Work 2: Zain Anwar True Crime -->
+        <a href="preview.html?story=crime" class="work-card group flex flex-col no-underline text-inherit">
+          <div class="work-thumb w-full aspect-square overflow-hidden bg-stone-900 mb-3">
+            <img src="../work/Monologue script for a Zain Anwar Assignment_ [Crime Story Youtuber]/1793197523649.png" alt="Monologue script for Zain Anwar" class="w-full h-full object-cover block transition-transform duration-300 ease-out group-hover:scale-105">
+          </div>
+          <div class="work-title text-base font-bold leading-snug mb-1 text-stone-900 group-hover:underline underline-offset-2">
+            Zain Anwar Crime Story- Monologue
+          </div>
+          <div class="work-desc text-sm leading-relaxed text-stone-700 opacity-95">
+            'Leave It to Human Nature': Tension arcs, dramatic pauses, and psychological pacing written for YouTube.
+          </div>
+        </a>
+
+        <!-- Work 3: Metal Straws Commercial -->
+        <a href="preview.html?story=straws" class="work-card group flex flex-col no-underline text-inherit">
+          <div class="work-thumb w-full aspect-square overflow-hidden bg-stone-900 mb-3">
+            <img src="../work/A 30 second script of a reel about metal straws for a brand/1793197510511.png" alt="Metal Straws Reel Script" class="w-full h-full object-cover block transition-transform duration-300 ease-out group-hover:scale-105">
+          </div>
+          <div class="work-title text-base font-bold leading-snug mb-1 text-stone-900 group-hover:underline underline-offset-2">
+            The Metal Straw Dilemma- Brand Reel
+          </div>
+          <div class="work-desc text-sm leading-relaxed text-stone-700 opacity-95">
+            30-second commercial script dissecting eco-guilt with sharp comedic rhythm and relatable daily habits.
+          </div>
+        </a>
+      </div>
+    </section>
+
+
+    <div class="my-14 md:my-16"></div>
+
+
+    <!-- ============================================== -->
+    <!-- SECTION 2: BLOG (Personal Blogs & Musings)     -->
+    <!-- ============================================== -->
+    <section id="blog" class="scroll-mt-24">
+      <!-- Handwritten Section Title -->
+      <div class="section-title font-cursive text-3xl font-normal text-stone-900 mb-6 tracking-wide">
+        My Blog
+      </div>
+
+      <div class="work-grid grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mb-6">
+        <!-- Blog 1: The Toughest Choice (Fiction) -->
+        <a href="preview.html?story=choice" class="work-card group flex flex-col no-underline text-inherit">
+          <div class="work-thumb w-full aspect-square overflow-hidden bg-stone-900 mb-3">
+            <img src="../work/The Toughest Choice (Fiction)/1793266653120.png" alt="The Toughest Choice" class="w-full h-full object-cover block transition-transform duration-300 ease-out group-hover:scale-105">
+          </div>
+          <div class="work-title text-base font-bold leading-snug mb-1 text-stone-900 group-hover:underline underline-offset-2">
+            The Toughest Choice- Short Fiction
+          </div>
+          <div class="work-desc text-sm leading-relaxed text-stone-700 opacity-95">
+            When doing the right thing means breaking the only promise that kept you alive. A study in ethical paralysis.
+          </div>
+        </a>
+
+        <!-- Blog 2: Dadi Saves the Slum (Personal Essay) -->
+        <a href="preview.html?story=dadi" class="work-card group flex flex-col no-underline text-inherit">
+          <div class="work-thumb w-full aspect-square overflow-hidden bg-stone-900 mb-3">
+            <img src="../work/Dadi saves the slum/1793266900821.png" alt="Dadi saves the slum" class="w-full h-full object-cover block transition-transform duration-300 ease-out group-hover:scale-105">
+          </div>
+          <div class="work-title text-base font-bold leading-snug mb-1 text-stone-900 group-hover:underline underline-offset-2">
+            Dadi Saves the Slum- Personal Essay
+          </div>
+          <div class="work-desc text-sm leading-relaxed text-stone-700 opacity-95">
+            A heartwarming story of an elder matriarch outsmarting civic bureaucracy with tea, patience, and community solidarity.
+          </div>
+        </a>
+
+        <!-- Blog 3: Hooking the Restless Generation (Craft Essay) -->
+        <a href="preview.html?story=kk" class="work-card group flex flex-col no-underline text-inherit">
+          <div class="work-thumb w-full aspect-square overflow-hidden bg-stone-900 mb-3">
+            <img src="../work/An old assignment of KK creates writer position/1793197527985.png" alt="KK creates writer position" class="w-full h-full object-cover block transition-transform duration-300 ease-out group-hover:scale-105">
+          </div>
+          <div class="work-title text-base font-bold leading-snug mb-1 text-stone-900 group-hover:underline underline-offset-2">
+            Hooking The Restless Generation- Essay
+          </div>
+          <div class="work-desc text-sm leading-relaxed text-stone-700 opacity-95">
+            Crafting episodic narrative treatments, snappy conversational dialogue, and high-impact openers for modern screens.
+          </div>
+        </a>
+      </div>
+    </section>
+
+
+    <!-- Bottom Line Divider -->
+    <div class="w-24 border-t border-stone-500 my-14 md:my-16"></div>
+
+    <!-- Bottom CTA Question and CLICK HERE button -->
+    <section id="contact" class="scroll-mt-24">
+      <div class="cta-text text-lg sm:text-xl leading-relaxed max-w-xl mb-6 text-stone-900">
+        Know any creators, brands, or publications with a passion for storytelling and high-retention words? I'd love to collaborate on your vision! Shoot me a message on our contact page!
+      </div>
+
+      <a href="mailto:chiragmohan.writer@gmail.com" class="click-here-btn inline-block px-6 py-2.5 rounded-full border border-stone-900 bg-stone-300 text-stone-900 font-serif text-xs uppercase tracking-widest no-underline cursor-pointer transition-all duration-200 hover:bg-stone-400 active:scale-95">
+        CLICK HERE
+      </a>
+    </section>
+
+  </div>
+
+
+  <!-- ============================================== -->
+  <!-- TYPEWRITER & FOUNTAIN PEN HANDWRITING SCRIPT   -->
+  <!-- ============================================== -->
+  <script>
+    let splashCompleted = false;
+
+    const nameString = "Chirag Mohan";
+    const nameEl = document.getElementById('typedName');
+    const splashEl = document.getElementById('splashLoader');
+
+    const maskRect = document.getElementById('inkMaskRect');
+    const textEl = document.getElementById('cursiveText');
+    const penG = document.getElementById('fountainPenG');
+
+    // Step 1: Typewriter for "Chirag Mohan"
+    function runSplashSequence() {
+      let charIndex = 0;
+
+      const typeNameInterval = setInterval(() => {
+        if (charIndex < nameString.length) {
+          nameEl.textContent += nameString[charIndex];
+          charIndex++;
+        } else {
+          clearInterval(typeNameInterval);
+          // Pause a beat after name completes, then start the fountain pen handwriting!
+          setTimeout(startPenHandwriting, 320);
+        }
+      }, 85);
+    }
+
+    // Step 2: Smooth Fountain Pen Handwriting Motion
+    function startPenHandwriting() {
+      const bbox = textEl.getBBox();
+      const startX = bbox.x;
+      const endX = bbox.x + bbox.width + 6;
+      const baselineY = 54;
+      const baseAngle = 40; // Natural right-handed writing angle
+
+      // Position pen nib at the exact start coordinate
+      penG.setAttribute('transform', `translate(${startX}, ${baselineY}) rotate(${baseAngle})`);
+
+      // 1. Pen glides down to paper and fades in
+      gsap.to(penG, {
+        opacity: 1,
+        duration: 0.35,
+        ease: 'power2.out',
+        onComplete: () => {
+          
+          // 2. Smooth & Rhythmic Cursive Drawing
+          const strokeState = { x: startX };
+          const drawDuration = 2.4; // Fluid, natural handwriting pace
+
+          gsap.to(strokeState, {
+            x: endX,
+            duration: drawDuration,
+            ease: 'power1.inOut',
+            onUpdate: () => {
+              const currentX = strokeState.x;
+
+              // Expand the SVG mask to continuously reveal the ink line
+              maskRect.setAttribute('width', currentX);
+
+              // Progress percentage along the phrase
+              const progress = Math.min(1, Math.max(0, (currentX - startX) / (endX - startX)));
+              
+              // Smooth continuous bobbing & gentle organic tilt
+              const bobY = baselineY + Math.sin(progress * Math.PI * 18) * 2.2;
+              const penTilt = baseAngle + Math.sin(progress * Math.PI * 14) * 2.5;
+
+              // The sharp nib tip at (0, 0) is locked to the live ink line!
+              penG.setAttribute('transform', `translate(${currentX}, ${bobY}) rotate(${penTilt})`);
+            },
+            onComplete: () => {
+              // 3. Finished writing! Pen lifts off the parchment with an elegant flourish
+              gsap.to(penG, {
+                duration: 0.6,
+                ease: 'power2.out',
+                opacity: 0,
+                onUpdate: function() {
+                  const p = this.progress();
+                  const liftX = endX + (p * 20);
+                  const liftY = baselineY - (p * 36);
+                  const liftRot = baseAngle + (p * 14);
+                  penG.setAttribute('transform', `translate(${liftX}, ${liftY}) rotate(${liftRot})`);
+                },
+                onComplete: () => {
+                  setTimeout(dismissSplash, 550);
+                }
+              });
+            }
+          });
+
+        }
+      });
+    }
+
+    // Step 3: Transition to Homepage
+    function dismissSplash() {
+      if (splashCompleted) return;
+      splashCompleted = true;
+
+      gsap.to(splashEl, {
+        opacity: 0,
+        y: -15,
+        duration: 0.7,
+        ease: 'power2.inOut',
+        onComplete: () => {
+          splashEl.style.display = 'none';
+
+          // Staggered entrance for homepage elements
+          gsap.from('.hero-section, .section-title, .work-card', {
+            opacity: 0,
+            y: 16,
+            duration: 0.7,
+            stagger: 0.06,
+            ease: 'power2.out'
+          });
+        }
+      });
+    }
+
+    function skipSplash() {
+      dismissSplash();
+    }
+
+    // Launch on DOM ready
+    window.addEventListener('DOMContentLoaded', () => {
+      runSplashSequence();
+    });
+  </script>
+
+</body>
+</html>

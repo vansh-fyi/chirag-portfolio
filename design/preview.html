@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Article Preview — Chirag Mohan</title>
+  <meta name="description" content="Article reader preview matching Chirag Mohan's portfolio aesthetic.">
+
+  <!-- Fonts: Newsreader / Georgia Serif fallback + Caveat + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            cursive: ['Caveat', 'cursive'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+</head>
+<body class="bg-stone-300 text-stone-900 font-serif antialiased pb-20 selection:bg-stone-400 selection:text-stone-950">
+
+  <!-- Sticky Fixed Top Navigation Header -->
+  <header class="sticky top-0 z-50 w-full bg-stone-300/90 backdrop-blur-md border-b border-stone-400/40">
+    <div class="max-w-3xl mx-auto px-6 py-4 flex justify-between items-center">
+      <a href="index.html" class="site-title text-xl font-bold tracking-tight text-stone-950 no-underline hover:opacity-75 transition-opacity">Chirag Mohan</a>
+      <nav class="flex gap-6 sm:gap-8 items-center">
+        <a href="index.html#work" class="text-sm font-medium text-stone-900 no-underline tracking-wide hover:opacity-70 transition-opacity">Works</a>
+        <a href="index.html#blog" class="text-sm font-medium text-stone-900 no-underline tracking-wide hover:opacity-70 transition-opacity">Blog</a>
+        <a href="index.html#about" class="text-sm font-medium text-stone-900 no-underline tracking-wide hover:opacity-70 transition-opacity">About</a>
+        <a href="#contact" class="text-sm font-medium text-stone-900 no-underline tracking-wide hover:opacity-70 transition-opacity">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="max-w-3xl mx-auto px-6 pt-8">
+
+    <!-- Quick Switcher to preview different stories -->
+    <div class="sample-switcher flex flex-wrap gap-3 items-center mb-6 text-sm text-stone-700">
+      <button onclick="loadPreset('ors')" id="btn-ors" class="bg-transparent border-0 text-stone-900 cursor-pointer opacity-100 underline underline-offset-4 decoration-stone-900 font-medium">Work: ORS Script</button>
+      <span class="text-stone-500 select-none">·</span>
+      <button onclick="loadPreset('choice')" id="btn-choice" class="bg-transparent border-0 text-stone-900 cursor-pointer opacity-60 hover:opacity-100 transition-opacity">Blog: Fiction</button>
+      <span class="text-stone-500 select-none">·</span>
+      <button onclick="loadFromEditorDraft()" id="btn-draft" class="bg-transparent border-0 text-stone-900 cursor-pointer opacity-60 hover:opacity-100 transition-opacity">Live Editor Draft</button>
+    </div>
+
+    <!-- Article Header Meta -->
+    <div class="meta-bar flex justify-between items-center mb-6 text-xs sm:text-sm">
+      <span class="tag-badge uppercase text-xs tracking-wider font-semibold border-b border-stone-900 pb-0.5 text-stone-900" id="postTagBadge">Work · Video Script</span>
+      <span class="read-time text-stone-700 opacity-70 text-xs sm:text-sm" id="postReadTime">3 min read</span>
+    </div>
+
+    <!-- Article Title & Dek -->
+    <h1 class="article-title text-3xl sm:text-4xl md:text-5xl font-bold leading-tight tracking-tight text-stone-900 mb-4" id="postTitle">How ORS Was Discovered- Reel Script</h1>
+
+    <div class="article-dek text-lg sm:text-xl italic leading-relaxed text-stone-800 opacity-90 mb-8" id="postDek">
+      How a simple mixture of salt, sugar, and water saved over 50 million lives during the 1971 cholera outbreak.
+    </div>
+
+    <!-- Byline -->
+    <div class="byline flex items-center gap-3 text-sm pb-6 border-b border-stone-400 mb-9">
+      <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80" alt="Chirag Mohan" class="byline-avatar w-11 h-11 rounded-full object-cover">
+      <div>
+        <div class="font-bold text-stone-900">Chirag Mohan</div>
+        <div class="text-xs text-stone-700 opacity-80" id="postDate">Published November 2026</div>
+      </div>
+    </div>
+
+    <!-- Featured Image -->
+    <div class="featured-image-wrapper w-full mb-8 bg-stone-900 overflow-hidden" id="imgWrapper">
+      <img id="postImg" src="../work/A script for a reel based on how ORS was discovered/1793197515985.png" alt="Featured" class="w-full h-auto max-h-96 object-cover block">
+      <div class="caption text-xs italic text-center mt-2 text-stone-700 opacity-80" id="postCaption">Story treatment frame: Cholera refugee camp in 1971.</div>
+    </div>
+
+    <!-- Main Text Content -->
+    <div class="article-body [&>p]:text-base [&>p]:sm:text-lg [&>p]:leading-relaxed [&>p]:text-stone-900 [&>p]:mb-6 [&>h2]:text-2xl [&>h2]:font-bold [&>h2]:text-stone-900 [&>h2]:mt-10 [&>h2]:mb-4 [&>h2]:leading-snug [&>blockquote]:border-l-2 [&>blockquote]:border-stone-900 [&>blockquote]:pl-5 [&>blockquote]:italic [&>blockquote]:text-lg [&>blockquote]:sm:text-xl [&>blockquote]:my-8 [&>blockquote]:leading-relaxed [&>blockquote]:text-stone-900" id="postContent">
+      <p>
+        In the monsoon of 1971, amidst the refugee camps of the Bangladesh Liberation War, an invisible enemy struck faster than bullets: cholera. Patients were dying within hours from catastrophic dehydration. Standard treatment was intravenous saline bags—but supply lines were cut, hospitals were overflowing, and IV fluid supplies completely dried up.
+      </p>
+
+      <blockquote>
+        "If we wait for clean IV bags from Geneva, five thousand people will be dead before morning." — Dr. Dilip Mahalanabis
+      </blockquote>
+
+      <h2>The Radical Kitchen Solution</h2>
+
+      <p>
+        Dr. Dilip Mahalanabis made an audacious call. Instead of waiting for sterile needles and IV stands, he turned to basic human biochemistry: the sodium-glucose cotransporter in the human small intestine. If you mix table salt, sugar, and clean water in precise proportions, the intestinal wall absorbs fluid 25 times faster than plain water alone.
+      </p>
+
+      <!-- Script Cue Box for Chirag's scriptwriting samples -->
+      <div class="script-cue font-mono text-xs sm:text-sm bg-stone-400/20 border-l-4 border-stone-900 p-4 sm:p-5 my-7 leading-relaxed text-stone-900">
+        <div>[SCRIPT CUE · CAMERA FAST ZOOM]</div>
+        <div><strong>HOST (V.O.):</strong> "Two teaspoons of sugar. Half a teaspoon of salt. One liter of boiled water. That's it. It costs less than 5 cents to brew."</div>
+        <div class="text-xs text-stone-700 opacity-80 mt-1">(Visual: Split screen comparing $40 sterile IV setup vs. 5-cent glass of ORS)</div>
+      </div>
+
+      <p>
+        Within two weeks, cholera mortality in the refugee camp plummeted from over 30% to under 3%. The Lancet would later call Oral Rehydration Therapy "potentially the most important medical advance of the 20th century."
+      </p>
+
+      <p>
+        Today, ORS has saved an estimated 50 million children worldwide.
+      </p>
+    </div>
+
+    <!-- Tags List -->
+    <div class="tags-list flex flex-wrap gap-3 my-10 pt-6 border-t border-stone-400 text-sm text-stone-800 [&>span]:underline [&>span]:underline-offset-4 [&>span]:cursor-pointer hover:[&>span]:text-stone-950" id="postTags">
+      <span>#ReelScript</span>
+      <span>#HealthHistory</span>
+      <span>#PublicHealth</span>
+      <span>#ViralStory</span>
+    </div>
+
+    <!-- Divider Line -->
+    <div class="divider-line w-24 border-t border-stone-500 my-12"></div>
+
+    <!-- Footer Call to Action -->
+    <section id="contact" class="scroll-mt-10">
+      <div class="cta-text text-lg sm:text-xl leading-relaxed max-w-xl mb-6 text-stone-900">
+        Need someone to script your next high-retention video or draft an investigative story? Shoot me a message!
+      </div>
+
+      <a href="mailto:chiragmohan.writer@gmail.com" class="click-here-btn inline-block px-6 py-2.5 rounded-full border border-stone-900 bg-stone-300 text-stone-900 font-serif text-xs uppercase tracking-widest no-underline cursor-pointer transition-all duration-200 hover:bg-stone-400 active:scale-95">
+        CLICK HERE
+      </a>
+    </section>
+
+  </div>
+
+  <script>
+    const stories = {
+      ors: {
+        tagBadge: 'Work · Reel Script',
+        readTime: '3 min read',
+        title: 'How ORS Was Discovered- Reel Script',
+        dek: 'How a simple mixture of salt, sugar, and water saved over 50 million lives during the 1971 cholera outbreak.',
+        img: '../work/A script for a reel based on how ORS was discovered/1793197515985.png',
+        caption: 'Story treatment frame: Cholera refugee camp in 1971.',
+        date: 'Published November 2026',
+        tags: ['#ReelScript', '#HealthHistory', '#PublicHealth', '#ViralStory']
+      },
+      choice: {
+        tagBadge: 'Blog · Short Fiction',
+        readTime: '6 min read',
+        title: 'The Toughest Choice- Short Fiction',
+        dek: 'When doing the right thing means breaking the only promise that kept you alive. A study in ethical paralysis.',
+        img: '../work/The Toughest Choice (Fiction)/1793266653120.png',
+        caption: 'Scene frame study: Low key lighting and dialogue silence.',
+        date: 'Published September 2026',
+        tags: ['#Fiction', '#DramaticDialogue', '#PersonalEssay']
+      }
+    };
+
+    function loadPreset(id) {
+      const data = stories[id];
+      if (!data) return;
+
+      document.querySelectorAll('.sample-switcher button').forEach(b => {
+        b.className = 'bg-transparent border-0 text-stone-900 cursor-pointer opacity-60 hover:opacity-100 transition-opacity';
+      });
+      const activeBtn = document.getElementById('btn-' + id);
+      if (activeBtn) {
+        activeBtn.className = 'bg-transparent border-0 text-stone-900 cursor-pointer opacity-100 underline underline-offset-4 decoration-stone-900 font-medium';
+      }
+
+      document.getElementById('postTagBadge').textContent = data.tagBadge;
+      document.getElementById('postReadTime').textContent = data.readTime;
+      document.getElementById('postTitle').textContent = data.title;
+      document.getElementById('postDek').textContent = data.dek;
+      document.getElementById('postImg').src = data.img;
+      document.getElementById('postCaption').textContent = data.caption;
+      document.getElementById('postDate').textContent = data.date;
+
+      document.getElementById('postTags').innerHTML = data.tags.map(t => `<span>${t}</span>`).join(' ');
+
+      gsap.from('#postTitle, #postDek, #imgWrapper, #postContent', {
+        opacity: 0,
+        y: 12,
+        duration: 0.5,
+        stagger: 0.05,
+        ease: 'power2.out'
+      });
+    }
+
+    function loadFromEditorDraft() {
+      const saved = localStorage.getItem('chirag_story_draft');
+      if (!saved) {
+        alert('No draft found in editor. Open editor.html and write something first!');
+        return;
+      }
+
+      try {
+        const draft = JSON.parse(saved);
+        document.querySelectorAll('.sample-switcher button').forEach(b => {
+          b.className = 'bg-transparent border-0 text-stone-900 cursor-pointer opacity-60 hover:opacity-100 transition-opacity';
+        });
+        const draftBtn = document.getElementById('btn-draft');
+        if (draftBtn) {
+          draftBtn.className = 'bg-transparent border-0 text-stone-900 cursor-pointer opacity-100 underline underline-offset-4 decoration-stone-900 font-medium';
+        }
+
+        document.getElementById('postTagBadge').textContent = (draft.mode === 'work' ? 'Work · Professional Script' : 'Blog · Personal Essay');
+        document.getElementById('postTitle').innerHTML = draft.title || 'Untitled';
+        document.getElementById('postDek').innerHTML = draft.subtitle || '';
+        if (draft.cover) document.getElementById('postImg').src = draft.cover;
+        if (draft.caption) document.getElementById('postCaption').textContent = draft.caption;
+        if (draft.body) document.getElementById('postContent').innerHTML = draft.body;
+        if (draft.tags && draft.tags.length) {
+          document.getElementById('postTags').innerHTML = draft.tags.map(t => `<span>${t}</span>`).join(' ');
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // Check query params on load
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const story = params.get('story');
+      const source = params.get('source');
+      if (source === 'draft') {
+        loadFromEditorDraft();
+      } else if (story && stories[story]) {
+        loadPreset(story);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -34,3 +34,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# verification artifacts
+/test-results/
+/playwright-report/
+__pycache__/
+*.pyc
+/supabase/.temp/
+/.next-visual/
+/.next-e2e/
+/.next-*/
+
+# Unapproved source manuscripts, cover candidates and editorial import artifacts
+/work/
+/content-migration/

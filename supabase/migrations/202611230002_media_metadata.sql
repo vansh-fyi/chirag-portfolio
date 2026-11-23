@@ -1,0 +1,1 @@
+alter table public.media add column width integer check(width>0 and width<=20000), add column height integer check(height>0 and height<=20000), add column uploaded_by uuid references auth.users on delete set null default auth.uid();
