@@ -4,7 +4,7 @@
 
 A literary, editorial-style portfolio for Chirag Mohan, bringing professional writing (**Work**) and personal writing (**Blog**) into one website with a private, self-managed CMS. The aim remains a calm, typographic portfolio and a writing studio Chirag can use without editing code.
 
-> The public site and publishing studio are implemented. Local checks and remaining acceptance work are tracked in [docs/VERIFICATION.md](docs/VERIFICATION.md). **Live Supabase integration and deployment remain pending.**
+The [live portfolio](https://chiragmohan.vercel.app/) runs on Vercel and reads published writing from hosted Supabase. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for the verification record.
 
 ## Sources and implementation
 
@@ -12,9 +12,15 @@ Read [AGENTS.md](AGENTS.md) before changing code. [design/index.html](design/ind
 
 The application uses Next.js 16 App Router, React 19, strict TypeScript, Tailwind 4, Supabase Auth/PostgreSQL/Storage, Tiptap 3, GSAP 3, Radix, Zod and Lucide. npm and `package-lock.json` define the dependency installation. See [dependency research](docs/DEPENDENCIES.md) for versions, official references and licenses.
 
-At this documentation checkpoint, public route files cover `/`, `/work`, `/work/[slug]`, `/blog`, `/blog/[slug]`, `/about` and `/contact`. Private route files cover `/admin/login`, `/admin`, `/admin/content`, `/admin/media`, `/admin/tags` and `/admin/settings`, with `/auth/callback` and `/api/media/[id]` supporting auth and media. New/edit routes at `/admin/content/new` and `/admin/content/[id]/edit` now compose the rich editor, autosave and shared-renderer preview; saved previews are at `/admin/content/[id]/preview`. Tags/settings routes and management controls also exist. The studio includes content management, tags/settings, publication date and subtype controls, private media, autosave/recovery and secure preview. Hosted backend journeys remain unverified. Homepage anchors are `#work`, `#blog`, `#about`, `#contact`.
+The public site has separate Work and Blog archives and article pages, plus About and Contact. The homepage keeps the `#work`, `#blog`, `#about` and `#contact` section anchors. The private studio is at `/admin` and includes content, media, tags and settings. Editors can save drafts, preview unsaved changes and publish from the studio. The hosted authenticated studio browser test is still pending.
 
-Public queries select published Supabase posts. Without Supabase configuration, public queries return empty results rather than substitute sample stories. Featured selections use `featured` and `sort_order`. Source imports are **draft/manual-review**, unfeatured and without an assigned cover.
+## How publishing works
+
+Supabase Auth handles sign-in. The studio checks the user's admin role before saving. PostgreSQL stores Work and Blog in the same `posts` table and uses `category` to keep their archives separate. The editor saves structured Tiptap JSON in `posts.body`. Preview and public articles use the same renderer. Post status controls public visibility. Supabase Storage holds images in the private `writing-media` bucket. The site serves images referenced by published posts.
+
+Use **Add block → Script cue** for dialogue, speaker and production notes, or **Add block → Script / Screenplay table** for side-by-side narration and visuals. To add or remove rows, put the cursor in a cell and open **Table**. Imported PDF pages remain editable text blocks until their structure is checked against the source.
+
+Enable **Feature on homepage** in **Publishing details** to show a published entry on the homepage. Lower sort-order numbers come first. Work and Blog each show up to three selections. Set a cover through the media library when the image is cleared for publication. Entries without a cover use a typographic card.
 
 ## Local application setup
 
@@ -65,7 +71,7 @@ Apply these migrations in filename order:
 1. `supabase/migrations/202611230001_backend.sql`: profiles, posts (including subtype), tags, associations, media, settings, revisions, RLS, transactional saves and the private `writing-media` bucket.
 2. `supabase/migrations/202611230002_media_metadata.sql`: image width/height and `uploaded_by` attribution.
 
-No hosted migration application is claimed. For a new hosted project, execute both files in order through the Supabase SQL Editor as project owner, or use the [Supabase CLI workflow](https://supabase.com/docs/guides/local-development/cli/getting-started). Do not blindly rerun `create table` statements. Use the checked-in CLI configuration in `supabase/config.toml`:
+For a new hosted project, execute both files in order through the Supabase SQL Editor as project owner, or use the checked-in CLI configuration in `supabase/config.toml`. Check the project's migration history before applying either file. [Supabase CLI workflow](https://supabase.com/docs/guides/local-development/cli/getting-started)
 
 ```bash
 npx supabase login
@@ -144,13 +150,13 @@ To run only the editor regression tests:
 npx vitest run tests/editor-autosave.test.tsx tests/editor-nodes.test.tsx
 ```
 
-## Vercel deployment procedure (pending)
+## Vercel deployment
 
 Follow [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs). Import this repository with the Next.js preset, npm installation and `npm run build`. Select a Node runtime compatible with `.nvmrc` and the lockfile (24 recommended); do not use static export because Auth, Server Actions and private media need a server.
 
 Set the three application variables above in the intended Vercel environment. Use a separate Supabase project for preview/staging where practical; preview builds pointed at production can mutate production content. Set `NEXT_PUBLIC_SITE_URL` to the corresponding canonical origin and configure Supabase Auth redirects. Public variables are bundled at build time, so changing them requires rebuilding. Apply reviewed database migrations independently; builds do not run them automatically.
 
-Before production, verify RLS with all three roles, draft isolation and media access, login/logout, autosave/refresh/conflicts, secure preview, publish/unpublish and cache invalidation. Compare reference and app screenshots at mobile, tablet and desktop sizes, including the entire splash. Then perform a preview deployment and review it before production. **Deployment and hosted Supabase verification require a configured project.**
+For a new deployment, verify role permissions, draft isolation, media access, login/logout, autosave, preview and publish/unpublish against its configured Supabase project. Compare reference and app screenshots at mobile, tablet and desktop sizes, including the splash.
 
 ## Backups and recovery
 
@@ -167,4 +173,6 @@ Before bulk imports, destructive maintenance or schema changes, export the datab
 - [docs/VERIFICATION.md](docs/VERIFICATION.md): release-owner record of executed checks and pending acceptance.
 - [CONTENT_MIGRATION.md](CONTENT_MIGRATION.md): extraction/import audit and unresolved source questions.
 
-Keep the homepage faithful, make the writer's workflow simple, and report what remains unverified.
+## License
+
+Copyright © 2026 Chirag Mohan. All rights reserved. See [LICENSE](LICENSE) for ownership and permission terms.

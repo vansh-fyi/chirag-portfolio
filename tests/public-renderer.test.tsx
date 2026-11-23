@@ -84,6 +84,27 @@ describe('allowlisted public renderer', () => {
     ])
       expect(html).toContain(value);
   });
+  it('renders screenplay columns as table headers and cells', () => {
+    const cell = (type: string, value: string) => ({
+      type,
+      content: [{ type: 'paragraph', content: [text(value)] }],
+    });
+    const html = render({
+      type: 'table',
+      content: [
+        {
+          type: 'tableRow',
+          content: [cell('tableHeader', 'Script'), cell('tableHeader', 'Screenplay')],
+        },
+        {
+          type: 'tableRow',
+          content: [cell('tableCell', 'Narration'), cell('tableCell', 'Cut to wide')],
+        },
+      ],
+    });
+    expect(html).toMatch(/<table.*<th[^>]*><p>Script<\/p><\/th><th[^>]*><p>Screenplay<\/p><\/th>/);
+    expect(html).toMatch(/<td[^>]*><p>Narration<\/p><\/td><td[^>]*><p>Cut to wide<\/p><\/td>/);
+  });
   it('links footnotes and endnotes to stable notes and backlinks', () => {
     const html = render(
       ...['footnote', 'endnote'].map((type, i) => ({

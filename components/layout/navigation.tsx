@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { Container } from '@/components/ui/primitives';
-export function Navigation({ reading = false }: { reading?: boolean }) {
+export function Navigation() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-line/40 bg-canvas/90 backdrop-blur-md">
-      <Container reading={reading} className="flex items-center justify-between py-4">
+      <Container className="flex items-center justify-between py-4">
         <Link
           href="/"
           className="text-xl font-bold tracking-tight text-ink no-underline transition-opacity hover:opacity-75"

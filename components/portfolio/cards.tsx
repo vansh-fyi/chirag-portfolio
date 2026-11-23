@@ -8,8 +8,8 @@ export function ContentCard({ post }: { post: Post }) {
       href={`/${post.category}/${post.slug}`}
       className="work-card group flex flex-col text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
     >
-      <div className="relative mb-3 aspect-square w-full overflow-hidden bg-ink">
-        {post.cover_media_id && (
+      {post.cover_media_id ? (
+        <div className="relative mb-3 aspect-square w-full overflow-hidden bg-ink">
           <MediaImage
             mediaId={post.cover_media_id}
             alt={post.cover_media?.alt || ''}
@@ -17,8 +17,14 @@ export function ContentCard({ post }: { post: Post }) {
             sizes="(min-width: 896px) 261px, (min-width: 768px) 30vw, 90vw"
             className="object-cover transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transition-none"
           />
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="mb-3 flex aspect-square items-end border border-line-strong/50 bg-surface p-5">
+          <span className="font-cursive text-3xl leading-none text-secondary">
+            {post.subtype || (post.category === 'work' ? 'Work' : 'Blog')}
+          </span>
+        </div>
+      )}
       <h3 className="mb-1 text-base font-bold leading-snug text-ink underline-offset-2 group-hover:underline">
         {post.title}
       </h3>

@@ -10,7 +10,7 @@ export function Introduction({ standalone = false }: { standalone?: boolean }) {
           <span className="inline-block h-px w-12 bg-line-strong opacity-60" />
         </div>
         <h1 className="mb-6 text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl sm:leading-10 md:text-5xl md:leading-none">
-          {standalone ? 'About Chirag Mohan' : 'Stories Crafted for Restless Minds.'}
+          {standalone ? 'About Me' : 'Stories Crafted for Restless Minds.'}
         </h1>
       </div>
       <Typography className="mb-4">

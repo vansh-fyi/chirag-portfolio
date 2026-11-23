@@ -1,6 +1,6 @@
 # Content migration
 
-Audited 2026-11-23. Six original PDFs (28 physical pages) and six adjacent PNGs are present in `work/`. All originals remain unchanged. All six records are **draft/manual-review**, not publication-ready. No live Supabase import has been performed.
+Audited 2026-11-23. The private source bundle contains six PDFs (28 physical pages) and six adjacent PNGs in `work/`. The originals are retained. All six entries were initially imported as drafts. A read of hosted Supabase confirmed that ORS Discovery, the KK assignment, The Toughest Choice, and Dadi Saves the Slum are now published and featured in their existing categories. Metal Straws and the Zain Anwar monologue remain drafts. Covers are unassigned.
 
 The public repository includes the importer and its instructions. Local paths `work/` and `content-migration/` belong to the private source bundle.
 
@@ -62,4 +62,4 @@ The schema has no dedicated review-status column: `manual-review` is tracked in 
 - Actual extraction: six PDFs, 28 pages, four blank pages; all page counts match `pdfinfo` and all Tiptap-to-layout text round trips are exact.
 - Visual audit: rendered all 28 pages with `pdftoppm`; inspected page contact sheets, individual first pages and all six adjacent PNGs. This identifies structure and obvious discrepancies; full author proofing remains required, especially Hindi glyphs and color-coded cues.
 - Offline tests cover real-source integrity, page/blank-page/Unicode round trips, stable plans, draft policy, collision refusal, and reruns preserving later edits/publication. The default import dry run succeeds.
-- No credentials/infrastructure were supplied to this task. Live Supabase inserts, storage upload/recovery and deployed RLS are **unverified**. Offline fake-API tests do not establish live RLS correctness. No import or publication success is claimed.
+- The private import log records draft inserts and image uploads. Hosted public queries confirmed visibility of the four published pieces. The published bodies still contain the original PDF layout-preservation blocks. Review the two-column ORS source, including its color and underline cues, before restructuring those pages in the editor.

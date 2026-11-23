@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useEditor, EditorContent, useEditorState, type Editor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import StarterKit from '@tiptap/starter-kit';
+import { TableKit } from '@tiptap/extension-table';
 import { DragHandle } from '@tiptap/extension-drag-handle-react';
 import { GripVertical, Plus, ArrowUp, ArrowDown } from 'lucide-react';
 import { ScriptCue, Callout, Note, LibraryImage } from '@/lib/editor/extensions';
@@ -10,7 +11,39 @@ import type { ContentDocument, Media } from '@/lib/content/types';
 import { Button, Select, Input, Field, Textarea } from '@/components/ui/primitives';
 import { Popover, Dialog, Tooltip } from '@/components/ui/overlays';
 import { MediaLibrary } from './media-library';
-function Tools({ editor }: { editor: Editor }) {
+import { writingTableClass } from '@/design-system/writing-table';
+
+function insertScreenplayTable(editor: Editor) {
+  if (editor.isActive('table')) return;
+  editor
+    .chain()
+    .focus()
+    .insertContent([
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: ['Script', 'Screenplay'].map((text) => ({
+              type: 'tableHeader',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+            })),
+          },
+          {
+            type: 'tableRow',
+            content: Array.from({ length: 2 }, () => ({
+              type: 'tableCell',
+              content: [{ type: 'paragraph' }],
+            })),
+          },
+        ],
+      },
+      { type: 'paragraph' },
+    ])
+    .run();
+}
+
+function Tools({ editor, tableControls = false }: { editor: Editor; tableControls?: boolean }) {
   useEditorState({
     editor,
     selector: ({ editor }) =>
@@ -126,6 +159,18 @@ function Tools({ editor }: { editor: Editor }) {
       >
         Redo
       </Button>
+      {tableControls && editor.isActive('table') && (
+        <Popover trigger={<Button variant="secondary">Table</Button>}>
+          <div className="flex flex-col gap-1">
+            <Button variant="ghost" onClick={() => editor.chain().focus().addRowAfter().run()}>
+              Add row below
+            </Button>
+            <Button variant="ghost" onClick={() => editor.chain().focus().deleteRow().run()}>
+              Delete row
+            </Button>
+          </div>
+        </Popover>
+      )}
     </>
   );
 }
@@ -147,6 +192,10 @@ export function RichEditor({
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: { openOnClick: false }, trailingNode: false }),
+      TableKit.configure({
+        table: { HTMLAttributes: { class: `my-8 ${writingTableClass}` } },
+        tableHeader: { HTMLAttributes: { class: 'text-left' } },
+      }),
       ScriptCue,
       Callout,
       Note,
@@ -186,7 +235,7 @@ export function RichEditor({
   return (
     <>
       <div className="sticky top-studio-header z-30 -mx-6 mb-8 flex flex-wrap items-center gap-1 border-y border-line/50 bg-canvas/95 px-4 py-2">
-        <Tools editor={editor} />
+        <Tools editor={editor} tableControls />
       </div>
       <div className="mb-6 flex flex-wrap gap-1">
         <Popover
@@ -204,6 +253,7 @@ export function RichEditor({
                 () => editor.chain().focus().insertContent({ type: 'paragraph' }).run(),
               ],
               ['Image & caption', () => setShowMedia(true)],
+              ['Script / Screenplay table', () => insertScreenplayTable(editor)],
               [
                 'Script cue',
                 () =>

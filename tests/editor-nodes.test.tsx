@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { Editor, type JSONContent } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
+import { TableKit } from '@tiptap/extension-table';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ScriptCue, Callout, Note, LibraryImage } from '@/lib/editor/extensions';
 import { contentSchema } from '@/lib/validation/content';
@@ -10,6 +11,7 @@ function editor(content: JSONContent | string) {
   const instance = new Editor({
     extensions: [
       StarterKit.configure({ link: { openOnClick: false }, trailingNode: false }),
+      TableKit,
       ScriptCue,
       Callout,
       Note,
@@ -42,6 +44,34 @@ function roundtrip(content: JSONContent) {
 }
 
 describe('Tiptap editor node schema roundtrips', () => {
+  it('preserves Script and Screenplay in distinct columns and supports adding rows', () => {
+    const { source, html } = roundtrip(
+      doc({
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: ['Script', 'Screenplay'].map((title) => ({
+              type: 'tableHeader',
+              content: [paragraph(text(title))],
+            })),
+          },
+          {
+            type: 'tableRow',
+            content: ['Narration', 'Cut to a wide shot'].map((line) => ({
+              type: 'tableCell',
+              content: [paragraph(text(line))],
+            })),
+          },
+        ],
+      }),
+    );
+    expect(html).toMatch(/<th[^>]*><p>Script<\/p><\/th><th[^>]*><p>Screenplay<\/p><\/th>/);
+    source.commands.setTextSelection(5);
+    expect(source.commands.addRowAfter()).toBe(true);
+    expect(source.getJSON().content?.[0].content).toHaveLength(3);
+    expect(contentSchema.safeParse(source.getJSON()).success).toBe(true);
+  });
   it('preserves all structured script cue fields, punctuation and Unicode through JSON and HTML', () => {
     const attrs = {
       cueType: 'CAMERA · WIDE',

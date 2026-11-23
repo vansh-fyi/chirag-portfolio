@@ -1,5 +1,4 @@
-import { Navigation } from '@/components/layout/navigation';
-import { Container } from '@/components/ui/primitives';
+import { PublicShell } from '@/components/layout/public-shell';
 import { Introduction } from '@/components/portfolio/introduction';
 import { FeaturedSection } from '@/components/portfolio/cards';
 import { SplashIntro } from '@/components/portfolio/splash-intro';
@@ -12,17 +11,14 @@ export default async function Home() {
   return (
     <>
       <SplashIntro />
-      <Navigation />
-      <main id="main">
-        <Container className="pt-10">
-          <Introduction />
-          <FeaturedSection category="work" posts={work.slice(0, 3)} />
-          <div className="my-14 md:my-16" />
-          <FeaturedSection category="blog" posts={blog.slice(0, 3)} />
-          <div className="my-14 w-24 border-t border-line-strong md:my-16" />
-          <ContactCTA />
-        </Container>
-      </main>
+      <PublicShell>
+        <Introduction />
+        <FeaturedSection category="work" posts={work.slice(0, 3)} />
+        <div className="my-14 md:my-16" />
+        <FeaturedSection category="blog" posts={blog.slice(0, 3)} />
+        <div className="my-14 w-24 border-t border-line-strong md:my-16" />
+        <ContactCTA />
+      </PublicShell>
     </>
   );
 }

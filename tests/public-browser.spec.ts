@@ -7,6 +7,20 @@ async function noOverflow(page: Page) {
   ).toBe(true);
 }
 
+async function publicLayoutBounds(page: Page) {
+  const brand = page.getByRole('banner').getByRole('link', { name: 'Chirag Mohan' });
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const heading = page.getByRole('heading', { level: 1 });
+  return {
+    brandLeft: (await brand.boundingBox())?.x,
+    navRight: await nav.evaluate((element) => element.getBoundingClientRect().right),
+    headingLeft: (await heading.boundingBox())?.x,
+    contentInset: await page
+      .locator('main > div')
+      .evaluate((element) => getComputedStyle(element).paddingTop),
+  };
+}
+
 test('splash types the name, reveals handwriting, lifts the pen and completes', async ({
   page,
 }) => {
@@ -72,6 +86,7 @@ for (const width of [375, 768, 1024, 1440]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await expect(page.getByTestId('splash')).toBeHidden();
+    const homepage = await publicLayoutBounds(page);
     for (const [name, id] of [
       ['Works', 'work'],
       ['Blog', 'blog'],
@@ -84,6 +99,9 @@ for (const width of [375, 768, 1024, 1440]) {
         .click();
       await expect(page).toHaveURL(new RegExp(`/${id}$`));
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      expect(await publicLayoutBounds(page)).toEqual(homepage);
+      if (id === 'about')
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('About Me');
       await noOverflow(page);
     }
     await page.goto('/');

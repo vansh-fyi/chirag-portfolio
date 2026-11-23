@@ -77,6 +77,8 @@ The studio brand header is sticky at 4rem high (`h-studio-header`), with the “
 
 ## Homepage and splash fidelity
 
+The homepage, archives, About and Contact share `PublicShell`. It uses the homepage's portfolio width, horizontal gutters and 40px top inset. Article details use a reading-width column inside that shell. `ContentCard` uses the same square frame for cover images and for the typographic treatment of entries without covers.
+
 The homepage composes `Navigation`, `Container`, `Introduction`, `FeaturedSection`, `ContactCTA` and `SplashIntro`. Preserve copy, links, anchors, hierarchy and hover behavior. Section headings now link to their archives while retaining their visual treatment. Published CMS selections (at most three per category) replace prototype card data; an empty CMS cannot reproduce the reference's populated card grid. Do not publish unreviewed manuscripts merely to fill it.
 
 The splash retains the source's name typing, blinking cursor, SVG-masked “Creative Writer,” tracked fountain pen, lift, exit and staggered entrance. The inspected sequence uses 85ms letter intervals, pen entry at 1.425s for 350ms, 2.4s writing, 600ms lift, 550ms pause, 700ms exit and 60ms stagger. Timing is centralized in `design-system/motion.ts`. “Chirag Mohan” has 12 characters; the final letter appears at 1.02s, followed by the extra interval tick at 1.105s and 320ms pause, giving the 1.425s handwriting start. It waits for fonts and measures SVG text. Lifecycle cleanup kills animations. Playwright checks the sequence and captures the handwriting stage alongside the reference. See the verification record for results.

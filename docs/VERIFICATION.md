@@ -33,9 +33,9 @@ Run `npm run test:visual` with Chromium installed. Screenshots and measurements 
 
 ## Release requirements
 
-- Apply both migrations in the intended Supabase project and provision Chirag's administrator account.
-- Check hosted row policies and storage access for anonymous visitors, ordinary signed-in users and the administrator. Run the dedicated studio browser suite against a disposable project first.
-- Review the six prepared drafts against their PDFs, including layout, cover choices, rights and category. Import and publish approved entries separately. Until then, the public archives display an empty state.
-- Deploy with the configured production URL and check publishing and media access on the deployed host.
+- The hosted Supabase project returns two published Work entries and two published Blog entries. All four are featured. The remaining two pieces are drafts.
+- The local production server connected to hosted Supabase passed 19 browser checks. The test for an unconfigured Supabase environment was skipped. The public layout test compares the homepage and four standalone pages at 375, 768, 1024 and 1440px.
+- The unit suite passed 90 checks, including screenplay table editing and serialization, PostgreSQL draft persistence and article rendering. The hosted authenticated studio browser journey remains to be run against a disposable project.
+- Compare the imported layouts against the PDFs before converting them to structured blocks. Review cover rights and add approved covers through the media library.
 
 Studio upload requests are capped at 4 MiB to fit Vercel's default function request limit. The separate importer supports originals up to the bucket's 10 MiB limit. [Vercel Functions limits](https://vercel.com/docs/functions/limitations)

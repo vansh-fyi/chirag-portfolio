@@ -1,6 +1,6 @@
 # Writing studio guide
 
-The studio is implemented in source. Login, overview, writing list, media library and rich editor modules exist, along with public archive/article routes and a shared article renderer. New/edit routes now compose `PostEditor`; unsaved preview uses a shared-renderer dialog and `/admin/content/[id]/preview` displays the saved admin-only post. Tags/settings routes now compose their management controls. The workflows below distinguish current code from journeys that need verification. **Live Supabase integration is pending.**
+The private studio manages writing, images, tags and site settings in Supabase. The editor offers an unsaved preview in a dialog and an admin-only page for reviewing the saved version. Both use the public article renderer.
 
 ## Signing in
 
@@ -32,6 +32,8 @@ The hook's JSON download preserves the current post object; an automatic JSON re
 **Editing published writing:** the database currently stores one body per post. Saving a post whose status is published changes the public row, including through autosave. There is no established independent draft revision of an already-published article. Set it to draft and save if you intend to remove it from public view while editing, understanding that this unpublishes the piece.
 
 ## Preview and publication
+
+Choose **Add block → Script cue** for an individual cue with speaker, dialogue and production notes. Choose **Script / Screenplay table** for paired narration and visual directions. Click into a cell to access row controls under **Table**. Check imported PDF text blocks against the original before moving their contents into either format.
 
 The rich editor module includes paragraph/heading styles, emphasis, lists, links, undo/redo, selection formatting, block insertion, drag/move controls, image selection, script cues, callouts and footnote/endnote controls. The editing screen composes title/dek, cover/caption, category, existing tags, metrics, Save and preview controls. Publishing details contains subtype/format, publication date, URL slug, excerpt, SEO fields, homepage feature/order and Archive. Editor, validation and renderer contracts still need end-to-end verification.
 

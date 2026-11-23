@@ -113,7 +113,23 @@ describe('database RLS and mutation contracts', () => {
       title: 'Revised',
       dek: '',
       excerpt: '',
-      body: { type: 'doc', content: [] },
+      body: {
+        type: 'doc',
+        content: [
+          {
+            type: 'table',
+            content: [
+              {
+                type: 'tableRow',
+                content: ['Script', 'Screenplay'].map((text) => ({
+                  type: 'tableHeader',
+                  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+                })),
+              },
+            ],
+          },
+        ],
+      },
       cover_media_id: media,
       cover_caption: '',
       published_at: null,
@@ -130,6 +146,10 @@ describe('database RLS and mutation contracts', () => {
     );
     expect(saved.rows[0].save_post.cover_media.id).toBe(media);
     expect(saved.rows[0].save_post.cover_media.alt).toBe('');
+    expect(
+      (await asRole('authenticated', admin, 'select body from public.posts where id=$1', [draft]))
+        .rows,
+    ).toEqual([{ body: payload.body }]);
     expect(
       (await db.query('select * from public.post_tags where post_id=$1', [draft])).rows,
     ).toHaveLength(1);

@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { MediaImage } from '@/components/ui/media-image';
 import { isSafeContentUrl } from '@/lib/content/urls';
 import type { ContentDocument, ContentNode } from '@/lib/content/types';
+import { writingTableClass } from '@/design-system/writing-table';
 export const articleBodyClass =
   'text-base leading-relaxed sm:text-lg [&_p]:mb-6 [&_h1]:mt-10 [&_h1]:mb-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mt-10 [&_h2]:mb-4 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-8 [&_h3]:mb-3 [&_h3]:text-xl [&_h3]:font-bold [&_h4]:mt-6 [&_h4]:mb-2 [&_h4]:text-lg [&_h4]:font-bold [&_h5]:mt-4 [&_h5]:font-bold [&_h6]:mt-3 [&_h6]:font-bold [&_ul]:mb-6 [&_ul]:ml-6 [&_ul]:list-disc [&_ol]:mb-6 [&_ol]:ml-6 [&_ol]:list-decimal [&_a]:underline [&_a]:underline-offset-4 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-focus [&_pre]:my-6 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_pre]:font-mono [&_pre]:text-sm';
 const value = (n: ContentNode, key: string) => String(n.attrs?.[key] ?? '');
@@ -21,15 +22,23 @@ export function ScriptCue({
   return (
     <aside className="my-7 border-l-4 border-ink bg-line/20 p-4 font-mono text-sm leading-relaxed sm:p-5">
       <div>[SCRIPT CUE · {cueType}]</div>
-      <div>
+      <div className="whitespace-pre-wrap wrap-anywhere">
         <strong>
           {speaker}
           {speaker ? ': ' : ''}
         </strong>
         {dialogue}
       </div>
-      {visual && <div className="mt-1 text-sm text-secondary">{visual}</div>}
-      {note && <div className="mt-1 text-sm italic text-muted">{note}</div>}
+      {visual && (
+        <div className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm text-secondary">
+          {visual}
+        </div>
+      )}
+      {note && (
+        <div className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm italic text-muted">
+          {note}
+        </div>
+      )}
     </aside>
   );
 }
@@ -125,6 +134,34 @@ export function ArticleBody({ document }: { document: ContentDocument }) {
             <code>{children}</code>
           </pre>
         );
+      case 'table':
+        return (
+          <table key={index} className={`my-8 ${writingTableClass}`}>
+            <tbody>{children}</tbody>
+          </table>
+        );
+      case 'tableRow':
+        return <tr key={index}>{children}</tr>;
+      case 'tableHeader':
+      case 'tableCell': {
+        const Cell = n.type === 'tableHeader' ? 'th' : 'td';
+        return (
+          <Cell
+            key={index}
+            colSpan={Number(n.attrs?.colspan) || 1}
+            rowSpan={Number(n.attrs?.rowspan) || 1}
+            className={
+              n.attrs?.align === 'center'
+                ? 'text-center'
+                : n.attrs?.align === 'right'
+                  ? 'text-right'
+                  : 'text-left'
+            }
+          >
+            {children}
+          </Cell>
+        );
+      }
       case 'scriptCue':
         return (
           <ScriptCue

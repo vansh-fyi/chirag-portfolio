@@ -6,6 +6,16 @@ const attrs = z.record(
   z.string(),
   z.union([z.string().max(10000), z.number().finite(), z.boolean(), z.null()]),
 );
+const cellTypes = ['tableCell', 'tableHeader'];
+const columnWidths = z.array(z.number().int().min(0).max(10000)).max(100);
+const cellAttrs = z
+  .object({
+    colspan: z.number().int().min(1).max(100).optional(),
+    rowspan: z.number().int().min(1).max(100).optional(),
+    colwidth: columnWidths.nullable().optional(),
+    align: z.enum(['left', 'center', 'right']).nullable().optional(),
+  })
+  .strict();
 const node: z.ZodType<ContentNode> = z.lazy(() =>
   z
     .object({
@@ -27,9 +37,13 @@ const node: z.ZodType<ContentNode> = z.lazy(() =>
         'footnote',
         'endnote',
         'codeBlock',
+        'table',
+        'tableRow',
+        'tableHeader',
+        'tableCell',
       ]),
       text: z.string().max(200000).optional(),
-      attrs: attrs.optional(),
+      attrs: z.record(z.string(), z.union([attrs.valueType, columnWidths])).optional(),
       marks: z
         .array(
           z
@@ -61,20 +75,38 @@ const node: z.ZodType<ContentNode> = z.lazy(() =>
         'callout',
         'scriptCue',
         'codeBlock',
+        'table',
       ]);
       const children = n.content || [];
       const allowed =
-        n.type === 'doc' || n.type === 'blockquote' || n.type === 'callout' || n.type === 'listItem'
+        n.type === 'doc' ||
+        n.type === 'blockquote' ||
+        n.type === 'callout' ||
+        n.type === 'listItem' ||
+        cellTypes.includes(n.type)
           ? blocks
           : n.type === 'paragraph' || n.type === 'heading'
             ? inline
             : n.type === 'bulletList' || n.type === 'orderedList'
               ? new Set(['listItem'])
-              : n.type === 'codeBlock'
-                ? new Set(['text'])
-                : new Set<string>();
+              : n.type === 'table'
+                ? new Set(['tableRow'])
+                : n.type === 'tableRow'
+                  ? new Set(cellTypes)
+                  : n.type === 'codeBlock'
+                    ? new Set(['text'])
+                    : new Set<string>();
       if (children.some((child) => !allowed.has(child.type)))
         ctx.addIssue({ code: 'custom', message: `Invalid children in ${n.type}` });
+      if (!cellTypes.includes(n.type) && !attrs.optional().safeParse(n.attrs).success)
+        ctx.addIssue({ code: 'custom', message: 'Invalid node attributes' });
+      if (
+        cellTypes.includes(n.type) &&
+        (!children.length || !cellAttrs.optional().safeParse(n.attrs).success)
+      )
+        ctx.addIssue({ code: 'custom', message: 'Invalid table cell' });
+      if ((n.type === 'table' || n.type === 'tableRow') && !children.length)
+        ctx.addIssue({ code: 'custom', message: 'Table rows and tables require content' });
       if (n.type === 'text' && typeof n.text !== 'string')
         ctx.addIssue({ code: 'custom', message: 'Text nodes require text' });
       if (n.type === 'heading' && ![1, 2, 3, 4, 5, 6].includes(Number(n.attrs?.level)))
@@ -101,7 +133,6 @@ const node: z.ZodType<ContentNode> = z.lazy(() =>
 // Bound the raw value iteratively before Zod's recursive node parser runs.
 const boundedDocument = z.unknown().superRefine((value, ctx) => {
   const stack: { value: unknown; depth: number }[] = [{ value, depth: 0 }];
-  const seen = new WeakSet<object>();
   let count = 0;
   let budget = 0;
   const notes = new Set<string>();
@@ -120,11 +151,6 @@ const boundedDocument = z.unknown().superRefine((value, ctx) => {
       }
     }
     if (v && typeof v === 'object') {
-      if (seen.has(v)) {
-        ctx.addIssue({ code: 'custom', message: 'Cyclic or shared document structure' });
-        return;
-      }
-      seen.add(v);
       if (
         !Array.isArray(v) &&
         'type' in v &&

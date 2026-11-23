@@ -40,7 +40,7 @@ export async function ArticleDetail({ category, slug }: { category: Category; sl
     mainEntityOfPage: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/${category}/${slug}`,
   };
   return (
-    <>
+    <div className="mx-auto max-w-reading">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, '\\u003c') }}
@@ -58,6 +58,6 @@ export async function ArticleDetail({ category, slug }: { category: Category; sl
       )}
       <div className="my-12 w-24 border-t border-line-strong" />
       <ContactCTA article />
-    </>
+    </div>
   );
 }
