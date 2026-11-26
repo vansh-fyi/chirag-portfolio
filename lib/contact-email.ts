@@ -1,7 +1,7 @@
 import 'server-only';
-import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
+const contactEndpoint = 'https://formspree.io/f/mgakdbkr';
 const contactFields = z.object({
   name: z.string().trim().min(1, 'Enter your name.').max(120, 'Use 120 characters or fewer.'),
   email: z.string().trim().max(254).pipe(z.email('Enter a valid email address.')),
@@ -13,29 +13,10 @@ export type ContactResult =
   | { status: 'sent' }
   | { status: 'error'; message: string; fields?: Partial<Record<Field, string>> };
 
-const emailConfig = z.object({
-  key: z.string().trim().startsWith('re_'),
-  from: z.email(),
-  to: z.email().refine((address) => address !== 'recipient@example.com'),
-});
-
-export function getContactEmailConfig() {
-  return emailConfig.safeParse({
-    key: process.env.RESEND_API_KEY,
-    from: process.env.CONTACT_FROM_EMAIL,
-    to: process.env.CONTACT_TO_EMAIL,
-  });
-}
-
-export async function deliverContact(form: FormData): Promise<ContactResult> {
-  const config = getContactEmailConfig();
-  if (!config.success) {
-    return {
-      status: 'error',
-      message: 'Message delivery is not set up yet. Please check back later.',
-    };
-  }
-
+export async function deliverContact(
+  form: FormData,
+  referer: string | null,
+): Promise<ContactResult> {
   if (form.get('website')) {
     return { status: 'error', message: 'The message could not be sent.' };
   }
@@ -58,29 +39,26 @@ export async function deliverContact(form: FormData): Promise<ContactResult> {
     };
   }
 
-  const { name, email, message } = parsed.data;
-  const payload = JSON.stringify({
-    from: `Chirag Mohan Portfolio <${config.data.from}>`,
-    to: [config.data.to],
-    reply_to: email,
-    subject: 'New message from your portfolio',
-    text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
-  });
-
   try {
-    const response = await fetch('https://api.resend.com/emails', {
+    const response = await fetch(contactEndpoint, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${config.data.key}`,
+        Accept: 'application/json',
         'Content-Type': 'application/json',
-        'Idempotency-Key': `contact/${createHash('sha256').update(payload).digest('hex')}`,
+        ...(referer ? { Referer: referer } : {}),
       },
-      body: payload,
+      body: JSON.stringify({ ...parsed.data, subject: 'New message from your portfolio' }),
       redirect: 'error',
       signal: AbortSignal.timeout(8000),
     });
+    if (response.status === 429) {
+      return {
+        status: 'error',
+        message: 'Too many submissions. Please wait a minute and try again.',
+      };
+    }
     const receipt = response.ok ? await response.json() : null;
-    if (typeof receipt?.id === 'string' && receipt.id) return { status: 'sent' };
+    if (typeof receipt?.next === 'string' && receipt.next) return { status: 'sent' };
     console.warn('Contact email provider rejected the request', response.status);
   } catch {
     console.warn('Contact email provider request failed');

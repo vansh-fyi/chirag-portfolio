@@ -184,7 +184,5 @@ test('the public contact page exposes the inquiry fields', async ({ page }) => {
     await expect(page.getByLabel(label, { exact: true })).toBeVisible();
   }
   const button = page.getByRole('button', { name: 'Send message' });
-  await expect(button).toBeVisible();
-  if (await button.isDisabled())
-    await expect(page.getByText('Email delivery is coming soon.')).toBeVisible();
+  await expect(button).toBeEnabled();
 });

@@ -52,17 +52,9 @@ Open `http://localhost:3000`. Fonts use `next/font/google`; initial development/
 
 ## Contact form email
 
-Set these server-only variables in Vercel's Production environment and redeploy:
+The contact form sends validated messages to Formspree. Set the notification recipient under **Target Email** in the form's settings. Submissions also appear in the Formspree dashboard. The integration needs no Vercel email variables or DNS changes. [Formspree setup](https://help.formspree.io/articles/building-your-form/building-an-html-form/)
 
-| Variable | Value |
-| --- | --- |
-| `RESEND_API_KEY` | A Resend key with sending access |
-| `CONTACT_FROM_EMAIL` | A sending address on a domain verified in Resend |
-| `CONTACT_TO_EMAIL` | Chirag's inbox, which can be Gmail |
-
-Until those values are configured, the contact page shows the form with sending disabled. The sender stays on the verified domain and replies go to the visitor's address. For a private sandbox test, Resend allows `onboarding@resend.dev` to send to your own Resend account address. [Resend sandbox limits](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
-
-The website can stay on `chiragmohan.vercel.app`. Verify a custom sending domain you control in Resend. Add the required records in Vercel Domains if its nameservers are authoritative, or at your current DNS host. [Resend domains](https://resend.com/docs/dashboard/domains/introduction) · [Vercel DNS](https://vercel.com/docs/domains/managing-dns-records)
+The production form ID is set in `lib/contact-email.ts`. Replace it if you deploy a copy of the site with a separate Formspree form. If you restrict submissions by domain in Formspree, allow `chiragmohan.vercel.app`. [Formspree domain settings](https://help.formspree.io/articles/form-and-project-settings/restrict-to-domain)
 
 ## Supabase setup and administrator onboarding
 

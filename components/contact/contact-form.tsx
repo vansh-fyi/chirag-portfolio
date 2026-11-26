@@ -5,7 +5,7 @@ import { sendContact } from '@/app/(public)/contact/actions';
 import type { ContactResult } from '@/lib/contact-email';
 import { Button, Field, Input, Textarea } from '@/components/ui/primitives';
 
-export function ContactForm({ enabled }: { enabled: boolean }) {
+export function ContactForm() {
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<ContactResult | null>(null);
@@ -15,7 +15,7 @@ export function ContactForm({ enabled }: { enabled: boolean }) {
       className="max-w-xl space-y-6"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (!enabled || submitting.current) return;
+        if (submitting.current) return;
         const form = event.currentTarget;
         submitting.current = true;
         setPending(true);
@@ -35,7 +35,7 @@ export function ContactForm({ enabled }: { enabled: boolean }) {
         }
       }}
     >
-      <fieldset className="space-y-5" disabled={!enabled || pending}>
+      <fieldset className="space-y-5" disabled={pending}>
         <legend className="sr-only">Your message</legend>
         <Field htmlFor="contact-name" label="Name">
           <Input
@@ -100,7 +100,6 @@ export function ContactForm({ enabled }: { enabled: boolean }) {
           {pending ? 'Sending…' : 'Send message'}
         </Button>
       </fieldset>
-      {!enabled && <p className="text-secondary">Email delivery is coming soon.</p>}
       {result?.status === 'sent' && (
         <p role="status" className="text-secondary">
           Thanks. Your message was sent.

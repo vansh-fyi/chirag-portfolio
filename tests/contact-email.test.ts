@@ -17,52 +17,53 @@ describe('contact email delivery', () => {
   beforeEach(() => {
     send.mockReset();
     vi.stubGlobal('fetch', send);
-    vi.stubEnv('RESEND_API_KEY', 're_mock');
-    vi.stubEnv('CONTACT_FROM_EMAIL', 'site@example.com');
-    vi.stubEnv('CONTACT_TO_EMAIL', 'writer@example.com');
   });
 
   afterEach(() => {
-    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
-  });
-
-  it('leaves delivery disabled when the recipient is a placeholder', async () => {
-    vi.stubEnv('CONTACT_TO_EMAIL', 'recipient@example.com');
-    expect(await deliverContact(message())).toMatchObject({ status: 'error' });
-    expect(send).not.toHaveBeenCalled();
   });
 
   it('rejects an invalid address and honeypot submissions before sending', async () => {
     const form = message();
     form.set('email', 'invalid');
-    expect(await deliverContact(form)).toMatchObject({
+    expect(await deliverContact(form, null)).toMatchObject({
       status: 'error',
       fields: { email: expect.any(String) },
     });
     form.set('email', 'visitor@example.com');
     form.set('website', 'filled');
-    expect(await deliverContact(form)).toMatchObject({ status: 'error' });
+    expect(await deliverContact(form, null)).toMatchObject({ status: 'error' });
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('sends plain text to the configured recipient with the visitor as reply-to', async () => {
+  it('forwards only the validated fields to Formspree', async () => {
     const form = message();
     form.set('to', 'other@example.com');
-    send.mockResolvedValueOnce(Response.json({ id: 'accepted' }));
-    expect(await deliverContact(form)).toEqual({ status: 'sent' });
+    const origin = 'https://chiragmohan.vercel.app';
+    send.mockResolvedValueOnce(Response.json({ next: 'https://formspree.io/thanks' }));
+    expect(await deliverContact(form, origin)).toEqual({ status: 'sent' });
     const [endpoint, options] = send.mock.calls[0];
-    expect(endpoint).toBe('https://api.resend.com/emails');
-    expect(JSON.parse(String(options?.body))).toMatchObject({
-      from: 'Chirag Mohan Portfolio <site@example.com>',
-      to: ['writer@example.com'],
-      reply_to: 'visitor@example.com',
-      text: expect.stringContaining('I would like to discuss a script.'),
+    expect(endpoint).toBe('https://formspree.io/f/mgakdbkr');
+    expect(options?.method).toBe('POST');
+    expect(options?.headers).toMatchObject({ Accept: 'application/json', Referer: origin });
+    expect(JSON.parse(String(options?.body))).toEqual({
+      name: 'Visitor',
+      email: 'visitor@example.com',
+      message: 'I would like to discuss a script.',
+      subject: 'New message from your portfolio',
     });
   });
 
   it('does not claim a rejected email was sent', async () => {
     send.mockResolvedValueOnce(new Response(null, { status: 403 }));
-    expect(await deliverContact(message())).toMatchObject({ status: 'error' });
+    expect(await deliverContact(message(), null)).toMatchObject({ status: 'error' });
+  });
+
+  it('asks the visitor to retry later when Formspree rate limits a submission', async () => {
+    send.mockResolvedValueOnce(new Response(null, { status: 429 }));
+    expect(await deliverContact(message(), null)).toEqual({
+      status: 'error',
+      message: expect.stringContaining('wait a minute'),
+    });
   });
 });
