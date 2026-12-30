@@ -47,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${newsreader.variable} ${caveat.variable} ${mono.variable} scroll-smooth motion-reduce:scroll-auto`}
     >
       <body className="min-h-screen overflow-x-clip bg-canvas pb-20 font-serif text-ink antialiased selection:bg-line selection:text-ink">

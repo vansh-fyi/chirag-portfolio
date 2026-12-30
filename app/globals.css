@@ -42,6 +42,7 @@
   --font-mono: var(--font-jetbrains), monospace;
   --container-portfolio: 56rem;
   --container-reading: 48rem;
+  --container-studio: 64rem;
   --container-intro: 42rem;
   --breakpoint-compact: 22.5rem;
   --spacing-dialog: 90dvh;

@@ -53,6 +53,13 @@ export interface Post {
   sort_order: number;
   tags: Tag[];
   cover_media?: CoverMedia | null;
+  /** Studio only: saved edits to a live piece that readers cannot see yet. */
+  pending_edits?: boolean;
+}
+export interface Revision {
+  id: string;
+  created_at: string;
+  snapshot: Omit<Post, 'tags' | 'cover_media'>;
 }
 export interface SiteSettings {
   id: string;
@@ -60,7 +67,9 @@ export interface SiteSettings {
   updated_at: string;
 }
 export type SavePostInput = Pick<Post, 'category' | 'slug' | 'title' | 'body'> &
-  Partial<Omit<Post, 'id' | 'created_at' | 'updated_at' | 'tags' | 'cover_media'>> & {
+  Partial<
+    Omit<Post, 'id' | 'created_at' | 'updated_at' | 'tags' | 'cover_media' | 'pending_edits'>
+  > & {
     id?: string;
     expected_updated_at?: string;
     tag_ids?: string[];

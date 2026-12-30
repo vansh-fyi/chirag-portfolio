@@ -93,3 +93,7 @@ Documented implementation differences and accessibility additions:
 Do not report homepage fidelity as accepted until screenshots at mobile/tablet/desktop widths, keyboard entry/skip and a normal-motion recording have been compared with `design/index.html`. Track any further differences explicitly.
 
 Visual/reference acceptance and current browser outcomes belong in [docs/VERIFICATION.md](docs/VERIFICATION.md). Do not infer acceptance from source completeness or passing unit/build checks.
+
+## Studio components
+
+The editor follows `design/editor.html`: one docked toolbar, a dark selection bar, a dark block menu and a `+`/grip gutter. `EditorToolbar`, `SelectionTools` and `BlockMenu` implement these. `Popover` takes `tone="dark"` for block menus; `AnchoredPanel` places the same panel at the text cursor. `Dialog` accepts a `footer` that stays in view. `AutoTextarea` grows with its text and sets its own height, the one inline measurement Tailwind cannot express across browsers. The `studio` container (64rem) is for editor chrome only; text stays at `reading`.

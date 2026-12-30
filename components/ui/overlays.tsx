@@ -15,6 +15,7 @@ export function Dialog({
   children,
   trigger,
   size = 'page',
+  footer,
 }: {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -22,6 +23,8 @@ export function Dialog({
   children: ReactNode;
   trigger?: ReactNode;
   size?: 'page' | 'compact';
+  /** Actions that stay in view while the content scrolls. */
+  footer?: ReactNode;
 }) {
   const previousFocus = useRef<HTMLElement | null>(null);
   return (
@@ -58,23 +61,80 @@ export function Dialog({
           <DialogPrimitive.Description className="sr-only">
             {title}. Press Escape to close.
           </DialogPrimitive.Description>
-          <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+          <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 py-1">{children}</div>
+          {footer && (
+            <div className="mt-4 flex justify-end border-t border-line/60 pt-4">{footer}</div>
+          )}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
 }
-export function Popover({ trigger, children }: { trigger: ReactNode; children: ReactNode }) {
+const panelClass = {
+  light: 'border-line bg-canvas p-4',
+  dark: 'border-action-hover bg-ink p-1.5 text-elevated',
+};
+export function Popover({
+  trigger,
+  children,
+  open,
+  onOpenChange,
+  tone = 'light',
+}: {
+  trigger: ReactNode;
+  children: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  tone?: keyof typeof panelClass;
+}) {
   return (
-    <PopoverPrimitive.Root>
+    <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           sideOffset={8}
-          className="z-80 max-h-80 w-72 overflow-auto rounded-lg border border-line bg-canvas p-4 shadow-lg"
+          collisionPadding={12}
+          align="start"
+          onCloseAutoFocus={(e) => e.preventDefault()}
+          className={cn(
+            'z-80 max-h-96 max-w-[calc(100vw-1.5rem)] min-w-64 overflow-auto rounded-lg border shadow-xl',
+            panelClass[tone],
+          )}
         >
           {children}
-          <PopoverPrimitive.Arrow className="fill-canvas" />
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
+  );
+}
+/** A dark panel beside the text cursor. Focus stays in the text. */
+export function AnchoredPanel({
+  open,
+  getRect,
+  onDismiss,
+  children,
+}: {
+  open: boolean;
+  getRect: () => DOMRect | null;
+  onDismiss: () => void;
+  children: ReactNode;
+}) {
+  const anchor = useRef({ getBoundingClientRect: () => getRect() || new DOMRect() });
+  return (
+    <PopoverPrimitive.Root open={open}>
+      <PopoverPrimitive.Anchor virtualRef={anchor} />
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content
+          sideOffset={6}
+          collisionPadding={12}
+          align="start"
+          updatePositionStrategy="always"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+          onPointerDownOutside={onDismiss}
+          className={cn('z-80 max-h-80 overflow-auto rounded-lg border shadow-xl', panelClass.dark)}
+        >
+          {children}
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>
@@ -97,27 +157,44 @@ export function Tooltip({ label, children }: { label: string; children: ReactNod
     </TooltipPrimitive.Provider>
   );
 }
+export type DropdownItem = {
+  label: string;
+  onSelect: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+};
 export function Dropdown({
   trigger,
   items,
 }: {
   trigger: ReactNode;
-  items: { label: string; onSelect: () => void }[];
+  items: (DropdownItem | false | null | undefined)[];
 }) {
   return (
-    <DropdownPrimitive.Root>
+    <DropdownPrimitive.Root modal={false}>
       <DropdownPrimitive.Trigger asChild>{trigger}</DropdownPrimitive.Trigger>
       <DropdownPrimitive.Portal>
-        <DropdownPrimitive.Content className="z-80 min-w-48 rounded-lg border border-line bg-canvas p-2 shadow-lg">
-          {items.map((i) => (
-            <DropdownPrimitive.Item
-              key={i.label}
-              onSelect={i.onSelect}
-              className="cursor-pointer rounded px-3 py-2 text-sm outline-none data-highlighted:bg-line/40"
-            >
-              {i.label}
-            </DropdownPrimitive.Item>
-          ))}
+        <DropdownPrimitive.Content
+          align="end"
+          sideOffset={6}
+          collisionPadding={12}
+          className="z-80 min-w-52 rounded-lg border border-line bg-canvas p-1.5 shadow-xl"
+        >
+          {items
+            .filter((item): item is DropdownItem => Boolean(item))
+            .map((item) => (
+              <DropdownPrimitive.Item
+                key={item.label}
+                onSelect={item.onSelect}
+                disabled={item.disabled}
+                className={cn(
+                  'flex min-h-10 cursor-pointer items-center rounded-control px-3 text-sm outline-none data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-line/40',
+                  item.danger && 'text-error',
+                )}
+              >
+                {item.label}
+              </DropdownPrimitive.Item>
+            ))}
         </DropdownPrimitive.Content>
       </DropdownPrimitive.Portal>
     </DropdownPrimitive.Root>

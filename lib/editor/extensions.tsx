@@ -10,7 +10,16 @@ import {
   ReactNodeViewRenderer,
   type NodeViewProps,
 } from '@tiptap/react';
-import { Input, Textarea, Field } from '@/components/ui/primitives';
+import { AutoTextarea } from '@/components/ui/auto-textarea';
+import { Input, Field } from '@/components/ui/primitives';
+import { cn } from '@/lib/utils';
+const cueHints = {
+  cueType: 'Camera fast zoom',
+  speaker: 'Host (V.O.)',
+  dialogue: 'What they say',
+  visual: 'What we see on screen',
+  note: 'Timing or production note',
+};
 function ScriptView({ node, updateAttributes }: NodeViewProps) {
   const fieldId = useId();
   return (
@@ -26,10 +35,11 @@ function ScriptView({ node, updateAttributes }: NodeViewProps) {
             label={key === 'cueType' ? 'Scene / cue' : key[0].toUpperCase() + key.slice(1)}
             htmlFor={`${key}-${fieldId}`}
           >
-            <Textarea
+            <AutoTextarea
               id={`${key}-${fieldId}`}
               value={String(node.attrs[key] || '')}
-              rows={key === 'dialogue' ? 3 : 1}
+              rows={key === 'dialogue' ? 2 : 1}
+              placeholder={cueHints[key]}
               onChange={(e) => updateAttributes({ [key]: e.target.value })}
             />
           </Field>
@@ -43,7 +53,7 @@ function NoteView({ node, updateAttributes }: NodeViewProps) {
     <NodeViewWrapper as="span" className="inline-block align-super text-xs" contentEditable={false}>
       <details className="inline-block">
         <summary
-          className="cursor-pointer rounded bg-surface px-1"
+          className="cursor-pointer list-none rounded bg-surface px-1.5 [&::-webkit-details-marker]:hidden"
           aria-label={`Edit ${node.attrs.kind}`}
         >
           [{node.attrs.kind === 'endnote' ? 'en' : 'fn'}]
@@ -69,28 +79,37 @@ function CalloutView() {
     </NodeViewWrapper>
   );
 }
-function ImageView({ node, updateAttributes }: NodeViewProps) {
+function ImageView({ node, updateAttributes, selected }: NodeViewProps) {
   return (
-    <NodeViewWrapper as="figure" className="my-8" contentEditable={false}>
+    <NodeViewWrapper
+      as="figure"
+      className={cn(
+        'my-8 rounded-control',
+        selected && 'ring-2 ring-focus ring-offset-4 ring-offset-canvas',
+      )}
+      contentEditable={false}
+    >
       <MediaImage
         mediaId={String(node.attrs.mediaId)}
         width={Number(node.attrs.width) || 1200}
         height={Number(node.attrs.height) || 675}
         alt={String(node.attrs.alt || '')}
-        className="max-h-96 w-full object-cover"
+        className="h-auto max-h-96 w-full object-contain"
       />
-      <div className="grid gap-2 py-2 sm:grid-cols-2">
-        <Input
-          aria-label="Image alt text"
-          placeholder="Describe this image"
-          value={String(node.attrs.alt || '')}
-          onChange={(e) => updateAttributes({ alt: e.target.value })}
-        />
+      <div className="space-y-1 pt-2">
         <Input
           aria-label="Image caption"
-          placeholder="Image caption"
+          className="border-transparent bg-transparent text-center text-sm italic"
+          placeholder="Write a caption (optional)"
           value={String(node.attrs.caption || '')}
           onChange={(e) => updateAttributes({ caption: e.target.value })}
+        />
+        <Input
+          aria-label="Image description"
+          className="border-transparent bg-transparent text-center text-sm"
+          placeholder="Describe the image for readers who can’t see it"
+          value={String(node.attrs.alt || '')}
+          onChange={(e) => updateAttributes({ alt: e.target.value })}
         />
       </div>
     </NodeViewWrapper>
@@ -175,5 +194,7 @@ export const LibraryImage = Image.extend({
       height: { default: null },
     };
   },
+  // Only library images can be saved. Anything else pasted in would block every later save.
+  parseHTML: () => [{ tag: 'img[mediaid]' }],
   addNodeView: () => ReactNodeViewRenderer(ImageView),
 });

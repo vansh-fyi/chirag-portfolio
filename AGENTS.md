@@ -79,6 +79,8 @@ After each significant change run relevant type checking, linting, tests and bui
 
 Do not claim a live integration or successful deployment unless it was actually tested. If credentials or infrastructure are missing, finish code and document exact remaining external steps.
 
+For studio changes run `npm run test:studio`. It uses a disposable local backend; never point tests at the hosted project. Edits to published posts must go through `post_drafts`, not `posts`.
+
 ## Documentation and delivery
 Maintain `README.md` (setup, environment, migrations, deployment), `ARCHITECTURE.md`, `DESIGN_SYSTEM.md`, `CMS_GUIDE.md` and `CONTENT_MIGRATION.md` as relevant. Update this `AGENTS.md` when architecture changes affect agent behavior. Document decisions briefly, avoid stale instructions and never store credentials.
 

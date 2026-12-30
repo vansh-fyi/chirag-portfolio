@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { savePost } from '@/app/admin/actions';
-import { useAutosave } from '@/lib/editor/use-autosave';
+import { savePost, savePostDraft } from '@/app/admin/actions';
+import { lastSaved, useAutosave } from '@/lib/editor/use-autosave';
 import type { Post } from '@/lib/content/types';
 
 // Exercises the client save protocol; no external Supabase service is contacted.
-vi.mock('@/app/admin/actions', () => ({ savePost: vi.fn() }));
+vi.mock('@/app/admin/actions', () => ({ savePost: vi.fn(), savePostDraft: vi.fn() }));
 const savePostMock = vi.mocked(savePost);
+const saveDraftMock = vi.mocked(savePostDraft);
 const initial: Post = {
   id: '12345678-1234-4234-8234-123456789abc',
   category: 'work',
@@ -60,7 +61,9 @@ beforeEach(() => {
     },
     clear: () => values.clear(),
   });
+  lastSaved.clear();
   savePostMock.mockReset();
+  saveDraftMock.mockReset();
 });
 afterEach(() => {
   cleanup();
@@ -148,15 +151,8 @@ describe('editor autosave protocol', () => {
   it('retains the server-generated publication date for subsequent saves while preserving newer local edits', async () => {
     const first = deferred();
     const publishedAt = '2026-11-23T12:00:01.000Z';
-    savePostMock.mockReturnValueOnce(first.promise).mockResolvedValueOnce({
-      post: {
-        ...initial,
-        status: 'published',
-        title: 'Newer edit',
-        published_at: publishedAt,
-        updated_at: '2026-11-23T12:00:02.000Z',
-      },
-    });
+    savePostMock.mockReturnValueOnce(first.promise);
+    saveDraftMock.mockResolvedValueOnce({ updated_at: '2026-11-23T12:00:02.000Z' });
     const { result } = renderHook(() => useAutosave(initial));
     act(() => result.current.update({ status: 'published', title: 'Publishing edit' }));
     await act(async () => {
@@ -183,8 +179,10 @@ describe('editor autosave protocol', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
-    expect(savePostMock).toHaveBeenCalledTimes(2);
-    expect(savePostMock.mock.calls[1][0]).toMatchObject({
+    // The newer edit is to a piece that is now live, so it is saved privately.
+    expect(savePostMock).toHaveBeenCalledTimes(1);
+    expect(saveDraftMock).toHaveBeenCalledTimes(1);
+    expect(saveDraftMock.mock.calls[0][0]).toMatchObject({
       title: 'Newer edit',
       status: 'published',
       published_at: publishedAt,
@@ -440,5 +438,73 @@ describe('editor autosave protocol', () => {
     expect(result.current.post.title).toBe(initial.title);
     expect(localStorage.getItem(recoveryKey)).toBeNull();
     expect(savePostMock).not.toHaveBeenCalled();
+  });
+
+  const live: Post = {
+    ...initial,
+    id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    status: 'published',
+    published_at: '2026-11-22T10:00:00.000Z',
+  };
+  it('keeps edits to a live piece private until they are published', async () => {
+    saveDraftMock.mockResolvedValue({ updated_at: '2026-11-23T12:00:01.000Z' });
+    const { result } = renderHook(() => useAutosave(live));
+    act(() => result.current.update({ title: 'Half a thou' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(savePostMock).not.toHaveBeenCalled();
+    expect(result.current.post.pending_edits).toBe(true);
+    expect(result.current.state).toBe('saved');
+
+    savePostMock.mockResolvedValue({
+      post: { ...live, title: 'Half a thou', updated_at: '2026-11-23T12:00:05.000Z' },
+    });
+    // Nothing is unsaved, but publishing must still reach the server.
+    await act(async () => {
+      expect(await result.current.save(true, true)).toBe(true);
+    });
+    expect(savePostMock.mock.calls[0][0]).toMatchObject({
+      title: 'Half a thou',
+      status: 'published',
+      expected_updated_at: '2026-11-23T12:00:01.000Z',
+    });
+    expect(savePostMock.mock.calls[0][0]).not.toHaveProperty('pending_edits');
+    expect(result.current.post.pending_edits).toBeUndefined();
+  });
+
+  it('saves untitled words under a stand-in title and address, without showing them', async () => {
+    const blank: Post = { ...initial, id: '', title: '', slug: '', created_at: '', updated_at: '' };
+    vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
+    savePostMock.mockImplementation(async (input) => ({
+      post: { ...initial, id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', title: input.title },
+    }));
+    const { result } = renderHook(() => useAutosave(blank));
+    act(() => result.current.update({ dek: 'Only a subtitle' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(savePostMock.mock.calls[0][0].title).toBe('Untitled');
+    expect(savePostMock.mock.calls[0][0].slug).toMatch(/^piece-[a-z0-9]{6}$/);
+    expect(result.current.post.title).toBe('');
+  });
+
+  it('does not create an empty piece, and saves pending words when the page is left', async () => {
+    const blank: Post = {
+      ...initial,
+      id: '',
+      title: '',
+      body: { type: 'doc', content: [{ type: 'paragraph' }] },
+    };
+    const { result, unmount } = renderHook(() => useAutosave(blank));
+    act(() => result.current.update({ category: 'blog' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(savePostMock).not.toHaveBeenCalled();
+    savePostMock.mockResolvedValue(saved('Last words', '2026-11-23T12:00:09.000Z'));
+    act(() => result.current.update({ title: 'Last words' }));
+    unmount();
+    expect(savePostMock).toHaveBeenCalledTimes(1);
   });
 });

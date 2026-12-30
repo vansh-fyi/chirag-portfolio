@@ -57,7 +57,10 @@ export async function ArticleDetail({ category, slug }: { category: Category; sl
         </section>
       )}
       <div className="my-12 w-24 border-t border-line-strong" />
-      <ContactCTA article />
+      <ContactCTA>
+        Need someone to script your next high-retention video or draft an investigative story? Shoot
+        me a message!
+      </ContactCTA>
     </div>
   );
 }

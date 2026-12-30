@@ -12,15 +12,15 @@ Read [AGENTS.md](AGENTS.md) before changing code. [design/index.html](design/ind
 
 The application uses Next.js 16 App Router, React 19, strict TypeScript, Tailwind 4, Supabase Auth/PostgreSQL/Storage, Tiptap 3, GSAP 3, Radix, Zod and Lucide. npm and `package-lock.json` define the dependency installation. See [dependency research](docs/DEPENDENCIES.md) for versions, official references and licenses.
 
-The public site has separate Work and Blog archives and article pages, plus About and Contact. The homepage keeps the `#work`, `#blog`, `#about` and `#contact` section anchors. The private studio is at `/admin` and includes content, media, tags and settings. Editors can save drafts, preview unsaved changes and publish from the studio. The hosted authenticated studio browser test is still pending.
+The public site has separate Work and Blog archives and article pages, plus About and Contact. The homepage keeps the `#work`, `#blog`, `#about` and `#contact` section anchors. The private studio is at `/admin` and includes content, media, tags and settings. Editors can save drafts, preview unsaved changes and publish from the studio.
 
 ## How publishing works
 
 Supabase Auth handles sign-in. The studio checks the user's admin role before saving. PostgreSQL stores Work and Blog in the same `posts` table and uses `category` to keep their archives separate. The editor saves structured Tiptap JSON in `posts.body`. Preview and public articles use the same renderer. Post status controls public visibility. Supabase Storage holds images in the private `writing-media` bucket. The site serves images referenced by published posts.
 
-Use **Add block → Script cue** for dialogue, speaker and production notes, or **Add block → Script / Screenplay table** for side-by-side narration and visuals. To add or remove rows, put the cursor in a cell and open **Table**. Imported PDF pages remain editable text blocks until their structure is checked against the source.
+Use **Add → Script cue** for dialogue, speaker and production notes, or **Add → Script table** for side-by-side narration and visuals. To add or remove rows, put the cursor in a cell and open **Table**. Imported PDF pages remain editable text blocks until their structure is checked against the source.
 
-Enable **Feature on homepage** in **Publishing details** to show a published entry on the homepage. Lower sort-order numbers come first. Work and Blog each show up to three selections. Set a cover through the media library when the image is cleared for publication. Entries without a cover use a typographic card.
+Choose and order homepage pieces at `/admin/homepage`. Work and Blog each show up to three selections. Edits to a live piece stay private until **Publish changes**. Set a cover through the media library when the image is cleared for publication. Entries without a cover use a typographic card.
 
 ## Local application setup
 
@@ -62,6 +62,7 @@ Apply these migrations in filename order:
 
 1. `supabase/migrations/202611230001_backend.sql`: profiles, posts (including subtype), tags, associations, media, settings, revisions, RLS, transactional saves and the private `writing-media` bucket.
 2. `supabase/migrations/202611230002_media_metadata.sql`: image width/height and `uploaded_by` attribution.
+3. `supabase/migrations/202612300001_studio_drafts.sql`: private edits to live pieces, bounded version history and homepage ordering. It only adds to the schema, so apply it **before** deploying the matching code.
 
 For a new hosted project, execute both files in order through the Supabase SQL Editor as project owner, or use the checked-in CLI configuration in `supabase/config.toml`. Check the project's migration history before applying either file. [Supabase CLI workflow](https://supabase.com/docs/guides/local-development/cli/getting-started)
 
@@ -83,7 +84,7 @@ npx supabase status
 
 `db reset` destroys and recreates the **local** database; use it only for disposable development data. Copy the local API URL and public key reported by the CLI into `.env.local`. These local-backend steps are setup instructions, not tested results.
 
-In Supabase Auth, enable email/password authentication and create Chirag's user with a password through the Dashboard. Confirm the user as appropriate; no public sign-up or password-reset UI is established here. Copy the user's Auth UUID and run as project owner:
+In Supabase Auth, enable email/password authentication and create Chirag's user with a password through the Dashboard. Confirm the user as appropriate; there is no public sign-up. There is no emailed password reset. Copy the user's Auth UUID and run as project owner:
 
 ```sql
 insert into public.profiles (id, role)
@@ -91,9 +92,21 @@ values ('REPLACE_WITH_AUTH_USER_UUID'::uuid, 'admin')
 on conflict (id) do update set role = excluded.role;
 ```
 
+If the password is forgotten, set a new one in the SQL Editor as project owner. It is stored in Supabase Auth, not in an environment variable:
+
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('NEW_PASSWORD', extensions.gen_salt('bf'))
+where email = 'ADMIN_EMAIL';
+```
+
 Signing in does not grant admin rights. The application calls `is_admin()` after verifying the user; API roles cannot promote themselves through profiles policies. Disable public signups if the project is solely for this private studio. Visit `/admin/login` using that account.
 
 Configure Auth Site URL and allowed redirects for `http://localhost:3000` and `http://localhost:3000/auth/callback`; add the production origin/callback only when known. Login currently uses email/password; the callback also supports authorization-code session exchange. Never give an ordinary user the admin profile merely to make a test pass. Verify anonymous, ordinary authenticated and admin behavior separately against the actual project.
+
+## Keeping Supabase awake
+
+Supabase pauses Free Plan projects after a week of low activity. `vercel.json` calls `/api/keep-alive` three times a day, and each call makes one small database read. Vercel runs cron jobs only on the production deployment and does not retry failures; check them under the project's Cron Jobs settings. This makes a pause unlikely, but only a paid Supabase plan guarantees against it. If the project does pause, resume it from the Supabase dashboard.
 
 ## Importing original writing
 
@@ -134,7 +147,13 @@ npm start
 
 The verification record lists the executed checks and results. The editor tests mock Server Actions. The PGlite suite executes the migrations in PostgreSQL with local Auth and Storage schema fixtures. [Verification record](docs/VERIFICATION.md)
 
-To run the authenticated browser journey, start the app locally against a disposable Supabase project with both migrations applied and a dedicated administrator. Set `E2E_DISPOSABLE_SUPABASE=1`, `E2E_ADMIN_EMAIL`, and `E2E_ADMIN_PASSWORD` in the shell or local secret manager, then run `npm run test:studio`. The test creates a uniquely named draft and cover image, publishes the piece, and returns it to draft. Use a disposable project because the test leaves those records for inspection.
+`npm run test:studio` drives the signed-in studio in a browser. It starts its own app and `scripts/local-backend.mjs`, a disposable stand-in for Supabase that runs the real migrations and access rules in memory. It never contacts the hosted project.
+
+To try the studio by hand the same way, run `npm run backend:local`, then start the app in another terminal and sign in as `writer@example.test` / `local-writer`:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:4180 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local npm run dev
+```
 
 To run only the editor regression tests:
 

@@ -4,7 +4,7 @@ import { SettingsForm } from '@/components/editor/settings-form';
 export default async function Settings() {
   return (
     <Container className="py-12">
-      <PageHeading>Site settings</PageHeading>
+      <PageHeading>Settings</PageHeading>
       <SettingsForm settings={await getSettings()} />
     </Container>
   );

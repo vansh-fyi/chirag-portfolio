@@ -1,5 +1,5 @@
 import type { Json, Post, Media, Tag, SiteSettings } from '@/lib/content/types';
-type PostRow = Omit<Post, 'tags' | 'body' | 'cover_media'> & { body: Json };
+type PostRow = Omit<Post, 'tags' | 'body' | 'cover_media' | 'pending_edits'> & { body: Json };
 type Relation = {
   foreignKeyName: string;
   columns: string[];
@@ -53,6 +53,10 @@ export type Database = {
         ]
       >;
       settings: Table<SiteSettings, 'id'>;
+      post_drafts: Table<
+        { post_id: string; payload: Json; updated_at: string },
+        'post_id' | 'payload'
+      >;
       revisions: Table<
         {
           id: string;
@@ -70,6 +74,14 @@ export type Database = {
       save_post: {
         Args: { payload: Json; expected_updated_at: string | null; tag_ids: string[] };
         Returns: Json;
+      };
+      save_post_draft: {
+        Args: { target_id: string; draft: Json; expected_updated_at: string | null };
+        Returns: string;
+      };
+      arrange_homepage: {
+        Args: { target_category: string; ordered_ids: string[] };
+        Returns: undefined;
       };
       media_is_public: { Args: { media_id: string }; Returns: boolean };
     };

@@ -63,19 +63,41 @@ export async function getFeaturedPosts(category?: Category) {
 }
 export async function getAdminPosts(): Promise<Post[]> {
   const { supabase } = await requireAdminPage();
-  const { data, error } = await supabase
-    .from('posts')
-    .select(selection)
-    .order('updated_at', { ascending: false });
+  const [{ data, error }, { data: drafts }] = await Promise.all([
+    supabase.from('posts').select(selection).order('updated_at', { ascending: false }),
+    supabase.from('post_drafts').select('post_id'),
+  ]);
   if (error) throw error;
-  return (data || []).map((row) => post(row));
+  const pending = new Set((drafts || []).map((d) => d.post_id));
+  return (data || []).map((row) => ({ ...post(row), pending_edits: pending.has(String(row.id)) }));
 }
+/** Loads a piece for editing, with any private edits to a live piece laid over it. */
 export async function getAdminPost(id: string): Promise<Post | null> {
   if (!z.uuid().safeParse(id).success) notFound();
   const { supabase } = await requireAdminPage();
   const { data, error } = await supabase.from('posts').select(selection).eq('id', id).maybeSingle();
   if (error) throw error;
-  return data ? post(data) : null;
+  if (!data) return null;
+  const live = post(data);
+  const { data: draft } = await supabase
+    .from('post_drafts')
+    .select('payload,updated_at')
+    .eq('post_id', id)
+    .maybeSingle();
+  if (!draft) return live;
+  const { tag_ids = [], ...fields } = draft.payload as unknown as Partial<Post> & {
+    tag_ids?: string[];
+  };
+  const [tags, media] = await Promise.all([getTags(), getMedia()]);
+  return {
+    ...live,
+    ...fields,
+    id,
+    updated_at: draft.updated_at,
+    tags: tags.filter((tag) => tag_ids.includes(tag.id)),
+    cover_media: media.find((m) => m.id === fields.cover_media_id) || null,
+    pending_edits: true,
+  };
 }
 export async function getTags(): Promise<Tag[]> {
   if (!isSupabaseConfigured()) return [];

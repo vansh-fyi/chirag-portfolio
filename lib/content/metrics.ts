@@ -27,3 +27,22 @@ export function slugify(text: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 }
+const PLACEHOLDER_SLUG = /^piece-[a-z0-9]{6}$/;
+/** A usable web address for any title, including ones with no Latin letters. */
+export function slugForTitle(title: string): string {
+  return (
+    slugify(title).slice(0, 170).replace(/-$/, '') || `piece-${crypto.randomUUID().slice(0, 6)}`
+  );
+}
+/** True while the address was generated from the title, so it may keep following the title. */
+export function isAutomaticSlug(slug: string, title: string): boolean {
+  const base = slugify(title).slice(0, 170).replace(/-$/, '');
+  return (
+    !slug ||
+    PLACEHOLDER_SLUG.test(slug) ||
+    slug === base ||
+    (Boolean(base) &&
+      slug.startsWith(`${base}-`) &&
+      /^[a-z0-9]{4}$/.test(slug.slice(base.length + 1)))
+  );
+}

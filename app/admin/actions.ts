@@ -3,33 +3,38 @@ import 'server-only';
 import { MAX_STUDIO_IMAGE_BYTES } from '@/lib/content/media-limits';
 import { inspectImage } from '@/lib/validation/media';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth/admin';
 import { createClient } from '@/lib/supabase/server';
 import { savePostSchema, mediaMetadataSchema, tagSchema } from '@/lib/validation/content';
-import type { Json, Post, Media, Tag, SavePostInput } from '@/lib/content/types';
-function message(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : typeof error === 'object' && error && 'message' in error
-      ? String(error.message)
-      : 'The operation failed. Please try again.';
-}
+import { friendlyError as message } from '@/lib/content/errors';
+import type { Json, Post, Media, Revision, Tag, SavePostInput } from '@/lib/content/types';
+/** Runs after the response, because revalidating during it would reload the open editor. */
 function refresh() {
-  for (const path of ['/', '/work', '/blog', '/contact', '/about', '/sitemap.xml', '/robots.txt'])
-    revalidatePath(path);
-  revalidatePath('/work/[slug]', 'page');
-  revalidatePath('/blog/[slug]', 'page');
+  after(() => {
+    for (const path of ['/', '/work', '/blog', '/contact', '/about', '/sitemap.xml', '/robots.txt'])
+      revalidatePath(path);
+    revalidatePath('/work/[slug]', 'page');
+    revalidatePath('/blog/[slug]', 'page');
+  });
 }
 export async function savePost(input: SavePostInput): Promise<{ post?: Post; error?: string }> {
   try {
     const { supabase } = await requireAdmin();
     const { expected_updated_at, tag_ids, ...payload } = savePostSchema.parse(input);
-    const { data, error } = await supabase.rpc('save_post', {
-      payload: payload as unknown as Json,
-      expected_updated_at: expected_updated_at || null,
-      tag_ids,
-    });
+    const attempt = (slug: string) =>
+      supabase.rpc('save_post', {
+        payload: { ...payload, slug } as unknown as Json,
+        expected_updated_at: expected_updated_at || null,
+        tag_ids,
+      });
+    let { data, error } = await attempt(payload.slug);
+    // Two drafts may share a title. Never change the address of something being published.
+    if (error?.code === '23505' && payload.status === 'draft')
+      ({ data, error } = await attempt(
+        `${payload.slug.slice(0, 175)}-${crypto.randomUUID().slice(0, 4)}`,
+      ));
     if (error) throw error;
     const saved = data as unknown as Post;
     if (saved.status === 'published') refresh();
@@ -43,6 +48,68 @@ export async function savePost(input: SavePostInput): Promise<{ post?: Post; err
       if ((history?.[0]?.snapshot as { status?: string })?.status === 'published') refresh();
     }
     return { post: saved };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+/** Saves edits to a live piece privately. Readers see them after savePost publishes them. */
+export async function savePostDraft(
+  input: SavePostInput,
+): Promise<{ updated_at?: string; error?: string }> {
+  try {
+    const { supabase } = await requireAdmin();
+    const { id, expected_updated_at, ...draft } = savePostSchema.parse(input);
+    const { data, error } = await supabase.rpc('save_post_draft', {
+      target_id: z.uuid().parse(id),
+      draft: draft as unknown as Json,
+      expected_updated_at: expected_updated_at || null,
+    });
+    if (error) throw error;
+    return { updated_at: String(data) };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+export async function discardPostDraft(id: string): Promise<{ error?: string }> {
+  try {
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase.from('post_drafts').delete().eq('post_id', z.uuid().parse(id));
+    if (error) throw error;
+    return {};
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+export async function listRevisions(
+  id: string,
+): Promise<{ revisions?: Revision[]; error?: string }> {
+  try {
+    const { supabase } = await requireAdmin();
+    const { data, error } = await supabase
+      .from('revisions')
+      .select('id,created_at,snapshot')
+      .eq('post_id', z.uuid().parse(id))
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (error) throw error;
+    return { revisions: data as unknown as Revision[] };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+export async function arrangeHomepage(
+  category: Post['category'],
+  ids: string[],
+): Promise<{ error?: string }> {
+  try {
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase.rpc('arrange_homepage', {
+      target_category: z.enum(['work', 'blog']).parse(category),
+      ordered_ids: z.array(z.uuid()).max(50).parse(ids),
+    });
+    if (error) throw error;
+    refresh();
+    return {};
   } catch (e) {
     return { error: message(e) };
   }
@@ -234,6 +301,18 @@ export async function signIn(formData: FormData) {
       throw new Error('Administrator access required.');
     }
     revalidatePath('/admin', 'layout');
+    return {};
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+export async function changePassword(password: string): Promise<{ error?: string }> {
+  try {
+    const { supabase } = await requireAdmin();
+    if (typeof password !== 'string' || password.length < 10 || password.length > 72)
+      throw new Error('Use between 10 and 72 characters.');
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
     return {};
   } catch (e) {
     return { error: message(e) };

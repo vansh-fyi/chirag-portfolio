@@ -16,14 +16,14 @@ export function LoginForm() {
         setBusy(true);
         setError('');
         try {
-          const r = await signIn(data);
-          if (r.error) setError(r.error);
+          const result = await signIn(data);
+          if (result.error) setError(result.error);
           else {
             router.replace('/admin');
             router.refresh();
           }
         } catch {
-          setError('Unable to connect. Please try again.');
+          setError('Could not connect. Please try again.');
         } finally {
           setBusy(false);
         }
@@ -45,7 +45,9 @@ export function LoginForm() {
       <Button type="submit" disabled={busy}>
         {busy ? 'Signing in…' : 'Sign in'}
       </Button>
-      <p className="text-sm text-muted">Access is limited to authorized administrators.</p>
+      <p className="text-sm text-muted">
+        Forgot your password? Ask the person who set up the site to reset it.
+      </p>
     </form>
   );
 }

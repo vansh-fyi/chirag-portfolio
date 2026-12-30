@@ -48,3 +48,6 @@ __pycache__/
 # Unapproved source manuscripts, cover candidates and editorial import artifacts
 /work/
 /content-migration/
+
+# Contains cover candidates and draft titles; share it directly
+/docs/Chirag-Website-Guide.docx

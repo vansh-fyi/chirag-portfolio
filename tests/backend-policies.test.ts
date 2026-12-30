@@ -39,6 +39,7 @@ beforeAll(async () => {
  grant select,insert,delete on storage.objects to anon,authenticated;`);
   await db.exec(readFileSync('supabase/migrations/202611230001_backend.sql', 'utf8'));
   await db.exec(readFileSync('supabase/migrations/202611230002_media_metadata.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/202612300001_studio_drafts.sql', 'utf8'));
   await db.query('insert into auth.users values ($1),($2)', [admin, reader]);
   await db.query("insert into public.profiles(id,role) values($1,'admin'),($2,'reader')", [
     admin,
@@ -210,5 +211,96 @@ describe('database RLS and mutation contracts', () => {
     ]);
     expect((await asRole('anon', null, 'select * from public.media')).rows).toHaveLength(0);
     expect((await asRole('anon', null, 'select * from storage.objects')).rows).toHaveLength(0);
+  });
+
+  const fields = {
+    category: 'work',
+    subtype: '',
+    slug: 'live-piece',
+    dek: '',
+    excerpt: '',
+    body: { type: 'doc', content: [] },
+    cover_media_id: null,
+    cover_caption: '',
+    published_at: null,
+    seo_title: '',
+    seo_description: '',
+    featured: false,
+    sort_order: 0,
+  };
+  const save = (payload: object, version: string | null) =>
+    asRole<{ saved: { id: string; title: string; updated_at: string } }>(
+      'authenticated',
+      admin,
+      "select public.save_post($1::jsonb,$2::timestamptz,'{}') as saved",
+      [payload, version],
+    ).then((r) => r.rows[0].saved);
+  const saveDraft = (id: string, draft: object, version: string, uid = admin) =>
+    asRole<{ version: string }>(
+      'authenticated',
+      uid,
+      'select to_jsonb(public.save_post_draft($1,$2::jsonb,$3::timestamptz)) as version',
+      [id, draft, version],
+    ).then((r) => r.rows[0].version);
+  it('keeps edits to live writing private, versioned and cleared on publishing', async () => {
+    const post = await save({ ...fields, title: 'Live', status: 'published' }, null);
+    const draft = { ...fields, title: 'Secret edit', status: 'published', cover_media_id: media };
+    await expect(saveDraft(post.id, draft, post.updated_at, reader)).rejects.toThrow(
+      /Administrator/,
+    );
+    const version = await saveDraft(post.id, draft, post.updated_at);
+    await expect(saveDraft(post.id, draft, post.updated_at)).rejects.toThrow(/changed elsewhere/);
+    await expect(asRole('anon', null, 'select * from public.post_drafts')).rejects.toThrow();
+    expect(
+      (await asRole('authenticated', reader, 'select * from public.post_drafts')).rows,
+    ).toHaveLength(0);
+    expect(
+      (await asRole('anon', null, 'select title from public.posts where id=$1', [post.id])).rows,
+    ).toEqual([{ title: 'Live' }]);
+    await db.query('update public.posts set cover_media_id=null where cover_media_id=$1', [media]);
+    await db.query('update public.posts set body=\'{"type":"doc","content":[]}\' where id=$1', [
+      published,
+    ]);
+    await expect(
+      asRole('authenticated', admin, 'delete from public.media where id=$1', [media]),
+    ).rejects.toThrow(/referenced/);
+    await expect(save({ ...draft, id: post.id }, post.updated_at)).rejects.toThrow(
+      /changed elsewhere/,
+    );
+    expect((await save({ ...draft, id: post.id }, version)).title).toBe('Secret edit');
+    expect(
+      (await asRole('authenticated', admin, 'select * from public.post_drafts')).rows,
+    ).toHaveLength(0);
+  });
+  it('keeps history bounded while drafting', async () => {
+    let post = await save({ ...fields, slug: 'long-night', title: 'v0', status: 'draft' }, null);
+    for (let i = 1; i <= 5; i++)
+      post = await save(
+        { ...fields, id: post.id, slug: 'long-night', title: `v${i}`, status: 'draft' },
+        post.updated_at,
+      );
+    const { rows } = await db.query('select * from public.revisions where post_id=$1', [post.id]);
+    expect(rows).toHaveLength(1);
+  });
+  it('arranges the homepage for admins, with published pieces from one section only', async () => {
+    const a = await save({ ...fields, slug: 'a', title: 'A', status: 'published' }, null);
+    const b = await save({ ...fields, slug: 'b', title: 'B', status: 'published' }, null);
+    const arrange = (ids: string[], uid = admin, category = 'work') =>
+      asRole('authenticated', uid, 'select public.arrange_homepage($1,$2::uuid[])', [
+        category,
+        ids,
+      ]);
+    await expect(arrange([a.id], reader)).rejects.toThrow(/Administrator/);
+    await expect(arrange([a.id], admin, 'blog')).rejects.toThrow(/Only published/);
+    await arrange([b.id, a.id]);
+    const shown = () =>
+      asRole<{ title: string }>(
+        'anon',
+        null,
+        'select title from public.posts where featured order by sort_order',
+      ).then((r) => r.rows.map((row) => row.title));
+    expect(await shown()).toEqual(['B', 'A']);
+    await arrange([a.id]);
+    expect(await shown()).toEqual(['A']);
   });
 });

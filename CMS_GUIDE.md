@@ -1,66 +1,44 @@
 # Writing studio guide
 
-The private studio manages writing, images, tags and site settings in Supabase. The editor offers an unsaved preview in a dialog and an admin-only page for reviewing the saved version. Both use the public article renderer.
+How the studio behaves, for whoever maintains it. Chirag's own illustrated guide is `docs/Chirag-Website-Guide.docx`, kept out of Git because it shows unapproved covers.
 
 ## Signing in
 
-Ask the project operator to create your Supabase Auth user and grant the administrator profile using the README onboarding steps. Visit `/admin/login` and enter that account's email and password. A normal Supabase account cannot administer the site. There is no established self-service signup/password-reset screen; the operator must handle account recovery through Supabase.
+The operator creates the Supabase Auth user and grants the admin profile (see README). Sign in at `/admin/login`. The password can be changed in Settings while signed in. There is no emailed reset: if it is forgotten, the operator sets a new one with the SQL in README.
 
-The studio header links to Overview, Writing, Media, Tags and Settings. These screens are implemented in source; their live backend journeys still need verification. Sign out through the header when finished on a shared computer.
+## Writing
 
-## Managing writing
+`/admin/content/new` starts a piece. It is saved one second after a pause, with or without a title. An untitled piece is stored as “Untitled” and shown as empty. The web address follows the title until first publication; titles without Latin letters get a neutral `piece-xxxxxx` address. If two drafts share an address, the later one gets a short suffix.
 
-`/admin/content` lists the posts provided by the backend. Search matches titles and tags; filters separate Work/Blog and draft/published/archived. Work means professional/commissioned writing; Blog means personal writing. They share one editing model.
+- **Blocks:** type `/`, use **Add**, or the `+` beside a line. Drag the grip, or use the arrows in the toolbar, to move a block.
+- **Pictures:** paste, drop, or add from the library. They are redrawn in the browser at up to 2400px, which fits the 4 MiB request limit, applies photo rotation and strips embedded location data. GIFs are uploaded as they are.
+- **Import:** `.docx` (text, headings, emphasis, lists, tables, pictures, footnotes) and `.txt`. A leading Heading 1 or Title becomes the title. PDFs are declined with instructions.
+- **Paste:** Google Docs, Word and web pages are cleaned first. Remote pictures are removed with a notice, because only library images can be saved.
 
-“New piece” targets `/admin/content/new`; selecting a title targets `/admin/content/[id]/edit`. Hosted Supabase journeys still need verification. Duplicate creates a new draft, clears publication date and featured selection, and adds a unique copy slug. Delete asks for confirmation and permanently removes the post; its stored revisions also cascade away. Make a backup before deletion if you may want the piece again.
+## Publishing
 
-## Drafts, saving and recovery
+**Publish** opens a check of the card, section, kind, tags, description and homepage choice. After that:
 
-The autosave hook in `lib/editor/use-autosave.ts` is integrated into `PostEditor`. Its hosted backend behavior remains to be tested; local protocol tests cover save races, conflicts and recovery. It waits one second after an edit, needs a title and slug, then saves to Supabase. Its states are saved, unsaved, saving, error and conflict. Browser recovery supplements server saves and is not a backup.
+- Edits to a live piece are stored in `post_drafts` and stay private until **Publish changes**. **Discard unpublished edits** returns to the live version.
+- **Take off the site** makes it a draft and keeps its date. **Archive** hides it from the site and from drafts.
+- The date is a byline. A future date does not schedule anything.
 
-Writing and saving:
+## Safety
 
-1. Choose Work or Blog and start with draft status. Add title, URL slug, dek/excerpt, body, tags and approved media.
-2. Wait for server save confirmation before leaving. On a network/save error, keep the tab open, retry Save and download the recovery JSON if offered.
-3. If the document changed in another tab, automatic saves stop with a conflict. Download the current buffer before reloading; compare with the server copy and reapply the intended changes. Do not overwrite blindly.
-4. If a newer local recovery buffer is offered after refresh, inspect and restore or discard it deliberately. Recovery is specific to this browser and can be unavailable when storage is blocked or full.
+- **Earlier versions** lists up to 20 of the 50 stored versions. One is kept per ten minutes of drafting, plus every version that was live or changed status. Restoring changes the editor only; a live piece still needs **Publish changes**.
+- If the piece changed in another tab, saving pauses and offers **Keep mine as a copy** or **Load the other version**.
+- If saving fails, it retries when the connection returns or the window is focused, which also covers signing in again in another tab. The browser keeps a recovery copy; it is not a backup.
+- Deleting a piece removes its versions too. Deleting an image is refused while any piece, or any unpublished edit, uses it.
 
-Explicit Save waits for the latest queued edits. After the first save, the editor URL and recovery buffer use the returned document UUID, so later unsaved work can be offered after refreshing the edit route. Server-generated publication dates are retained without replacing newer local edits.
+## Homepage, images, tags and settings
 
-The hook's JSON download preserves the current post object; an automatic JSON re-import/revision restore interface is not established. Keep that file for manual recovery with the operator.
-
-**Editing published writing:** the database currently stores one body per post. Saving a post whose status is published changes the public row, including through autosave. There is no established independent draft revision of an already-published article. Set it to draft and save if you intend to remove it from public view while editing, understanding that this unpublishes the piece.
-
-## Preview and publication
-
-Choose **Add block → Script cue** for an individual cue with speaker, dialogue and production notes. Choose **Script / Screenplay table** for paired narration and visual directions. Click into a cell to access row controls under **Table**. Check imported PDF text blocks against the original before moving their contents into either format.
-
-The rich editor module includes paragraph/heading styles, emphasis, lists, links, undo/redo, selection formatting, block insertion, drag/move controls, image selection, script cues, callouts and footnote/endnote controls. The editing screen composes title/dek, cover/caption, category, existing tags, metrics, Save and preview controls. Publishing details contains subtype/format, publication date, URL slug, excerpt, SEO fields, homepage feature/order and Archive. Editor, validation and renderer contracts still need end-to-end verification.
-
-Preview opens the shared `Article` renderer in a dialog and includes unsaved edits. The separate protected `/admin/content/[id]/preview` route loads the saved copy, so save first when using that URL. Both belong to the admin studio; neither requires publication. This complete journey has not been verified against live Supabase.
-
-Draft and archived posts are excluded from public post queries. Publishing requires a publication date; leave it blank to let the save RPC fill it. The date control uses local time and stores an ISO timestamp; the public byline formats it in UTC. **Publish acts immediately, even if you enter a future date; this is not scheduling.** Subtype/format appears beside Work or Blog and can filter public archives. Homepage selections also require `featured=true`; lower `sort_order` appears first, then newer publication date. Each homepage category shows at most three featured pieces. After publishing or unpublishing, inspect the public URL in a signed-out browser and check image visibility. Published saves and unpublish/archive transitions revalidate public routes without refreshing the CMS document. Private draft autosaves do not refresh the CMS layout. Actual hosted visibility still needs testing.
-
-## Images
-
-The implemented Media screen is `/admin/media`. Upload single-frame PNG, JPEG, GIF or WebP up to 4 MiB. Images are decoded server-side and must be at most 20,000px per side and within a 40-million-pixel decode limit; corrupt files, mismatched MIME types and animated/multi-frame files are rejected. The upload records image dimensions and uploader identity. Use the file picker or the upload drop area. Add useful alternative text and a caption; metadata can be edited later. Search uses filename or alt text. When embedded as a chooser, “Use image” returns an existing image instead of requiring another upload.
-
-Media is stored privately. Signed-in administrators can view draft assets; public delivery is permitted only for images referenced by published writing. Do not copy temporary authenticated links into an article; use the library's media references. Covers use library alternative text and dimensions, while inline images can carry their own alt text/caption. Private media bypasses the image optimization cache so access is checked on every request.
-
-Deleting asks for confirmation. The database blocks deletion when **any post references the image**, including a draft or archived post, even though the current confirmation text mentions published writing. Remove or replace references first. If the record is deleted but object cleanup fails, ask the operator to remove the orphaned private object; do not keep retrying uploads to work around it.
+- **Homepage** sets which published pieces appear in Work and Blog, and their order. The first three of each are shown. Featured pieces also come first in the archives; everything else is newest first.
+- **Images** holds every upload, with descriptions (alt text) and captions.
+- **Tags** can be created here or while writing. Renaming keeps the tag's address.
+- **Settings** holds the introduction, passions, projects and invitation (homepage and About), the search title and description, and the password. Contact messages go to Formspree.
 
 ## Imported originals
 
 All six source entries are draft/manual-review candidates. Extraction files exist; this is not a claim that they have reached a live database. Import never automatically publishes, features, assigns a cover or applies suggested tags. Compare the full PDF with the extracted draft before editing the format, especially two-column scripts and Devanagari text. Keep the author's words intact.
 
 Confirm attribution, title, Work/Blog category, rights and cover treatment. The KK assignment appears in prototype Blog but has professional assignment provenance; Chirag must choose. Source questions and import outcomes belong in `CONTENT_MIGRATION.md` and the manifest. See README for operator-only import commands and credentials.
-
-## Tags and settings
-
-At `/admin/tags`, create a tag with a name and slug, edit an existing tag, or confirm its deletion. Deleting a tag removes its associations and keeps the writing. Select existing tags with the editor's tag controls.
-
-At `/admin/settings`, edit the public site title and description. Featured selections and display order belong to each piece's Publishing details. Manage the contact form recipient and submissions in Formspree. [Contact setup](README.md#contact-form-email)
-
-## Before relying on the studio
-
-The operator must verify login restrictions, draft isolation, autosave/refresh/conflicts, upload/reuse/deletion, secure preview, publish/unpublish and separate Work/Blog URLs against a configured project. Local test/typecheck/lint/build results are tracked by the release owner in [docs/VERIFICATION.md](docs/VERIFICATION.md); mocked editor and local database policy tests do not prove hosted integration. See that record for browser and visual results. No deployment or hosted integration is claimed by this guide. Use README's backup procedure; neither browser recovery nor revision rows replaces database and media backups.

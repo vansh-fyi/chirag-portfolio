@@ -1,17 +1,31 @@
 # Verification record
 
+## 30 December 2026: studio completion
+
+| Check                                               | Result                                                                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript, ESLint, formatting, production build    | Passed                                                                                                                          |
+| Vitest                                              | 103 passed, including the new migration in PostgreSQL (PGlite)                                                                  |
+| Studio browser suite, disposable local backend      | 14 passed                                                                                                                       |
+| Public browser suite, unconfigured                  | 20 passed                                                                                                                       |
+| Homepage against `design/index.html` at five widths | 6 passed                                                                                                                        |
+| Hosted Supabase and Vercel                          | Migration 3 applied by the owner; `post_drafts` exists and refuses anonymous reads. Signed-in studio and deployment **not run** |
+
+The studio suite found that any document containing node attributes (headings, links, images, tables, script cues) could not be saved from a real browser. The earlier unit tests mocked the Server Action and could not see it.
+
+## November 2026
+
 Local checks used Node 25.8.2 on macOS, PostgreSQL through PGlite, and Chromium through Playwright.
 
-| Check | Result |
-| --- | --- |
-| TypeScript, ESLint, formatting and production build | Passed |
-| Vitest | 84 passed, including the real migrations in PostgreSQL with local Auth and Storage schema fixtures |
-| Python migration tests | 9 passed, including source text round trips, idempotency and original image bytes |
-| Unconfigured public browser suite | 19 passed, including navigation, animation, responsive layout, protected routes and axe scans |
-| Reference screenshot comparison | Passed at 375, 640, 768, 1024 and 1440px with six original cover images |
-| Populated article browser check | Passed for Work and Blog detail routes, category isolation, and uncached media delivery |
-| Dependency audit | Zero known vulnerabilities at the time of checking |
-| Authenticated studio browser suite | Skipped because no disposable Supabase project or admin credentials were supplied |
+| Check                                               | Result                                                                                             |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| TypeScript, ESLint, formatting and production build | Passed                                                                                             |
+| Vitest                                              | 84 passed, including the real migrations in PostgreSQL with local Auth and Storage schema fixtures |
+| Python migration tests                              | 9 passed, including source text round trips, idempotency and original image bytes                  |
+| Unconfigured public browser suite                   | 19 passed, including navigation, animation, responsive layout, protected routes and axe scans      |
+| Reference screenshot comparison                     | Passed at 375, 640, 768, 1024 and 1440px with six original cover images                            |
+| Populated article browser check                     | Passed for Work and Blog detail routes, category isolation, and uncached media delivery            |
+| Dependency audit                                    | Zero known vulnerabilities at the time of checking                                                 |
 
 The reference run measured the navigation header, introduction, Work and Blog sections, contact section, and card and image bounds. The final measured geometry matched at all five widths. Screenshots capture the completed homepage and the handwriting stage. The screenshot test compares layout, content, colors, and typography metrics. It does not require pixel identity between frames captured at different animation times.
 

@@ -9,6 +9,8 @@ export function StudioShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // The editor brings its own header so the page can be all about the words.
+  if (/^\/admin\/content\/(new|[^/]+\/edit)$/.test(path)) return children;
   return (
     <>
       <header className="sticky top-0 z-40 h-studio-header border-b border-line/50 bg-canvas">
@@ -19,18 +21,49 @@ export function StudioShell({ children }: { children: ReactNode }) {
               Writing Studio
             </span>
           </Link>
-          <Link href="/" className="text-sm underline-offset-4 hover:underline">
-            View website
-          </Link>
+          <div className="flex items-center gap-1">
+            <Link
+              href="/"
+              target="_blank"
+              className="flex min-h-11 items-center px-2 text-sm underline-offset-4 hover:underline"
+            >
+              View website
+            </Link>
+            {path !== '/admin/login' && (
+              <Button
+                variant="ghost"
+                className="shrink-0 px-3 max-sm:-mr-3"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const result = await signOut();
+                    if (result.error) setError(result.error);
+                    else {
+                      router.push('/admin/login');
+                      router.refresh();
+                    }
+                  } catch {
+                    setError('Could not sign you out. Try again.');
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {busy ? 'Signing out…' : 'Sign out'}
+              </Button>
+            )}
+          </div>
         </Container>
       </header>
       {path !== '/admin/login' && (
-        <Container className="flex flex-wrap items-center gap-2 border-b border-line/50 py-3">
-          <nav aria-label="Studio" className="flex flex-1 flex-wrap gap-1">
+        <Container className="flex items-center gap-2 border-b border-line/50 py-3">
+          <nav aria-label="Studio" className="-mx-2 flex flex-1 gap-1 overflow-x-auto px-2">
             {[
               ['/admin', 'Overview'],
               ['/admin/content', 'Writing'],
-              ['/admin/media', 'Media'],
+              ['/admin/homepage', 'Homepage'],
+              ['/admin/media', 'Images'],
               ['/admin/tags', 'Tags'],
               ['/admin/settings', 'Settings'],
             ].map(([href, label]) => (
@@ -38,33 +71,12 @@ export function StudioShell({ children }: { children: ReactNode }) {
                 key={href}
                 href={href}
                 aria-current={path === href ? 'page' : undefined}
-                className="inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm hover:bg-line/30 aria-[current=page]:bg-ink aria-[current=page]:text-canvas"
+                className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 py-2 text-sm hover:bg-line/30 aria-[current=page]:bg-ink aria-[current=page]:text-canvas"
               >
                 {label}
               </Link>
             ))}
           </nav>
-          <Button
-            variant="ghost"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                const result = await signOut();
-                if (result.error) setError(result.error);
-                else {
-                  router.push('/admin/login');
-                  router.refresh();
-                }
-              } catch {
-                setError('Unable to sign out. Try again.');
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {busy ? 'Signing out…' : 'Sign out'}
-          </Button>
         </Container>
       )}
       {error && (
